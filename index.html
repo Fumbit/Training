@@ -1,0 +1,3596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AN/PRC-160(V)1 Tactical HF/VHF Radio Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Standalone tactical workbench theme tokens */
+    :root {
+      --background: #0e120f;
+      --content: #131814;
+      --card: #161c17;
+      --sidebar: #131814;
+      --border: #2a332b;
+      --card-border: #2a332b;
+      --foreground: #edf2ea;
+      --muted-foreground: #9ca89a;
+      --placeholder: #6e7a6d;
+      --primary: #74b72e;
+      --primary-foreground: #0b1207;
+      --link: #8fd14f;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--background);
+      color: var(--foreground);
+    }
+
+    /* Hardware-authentic surfaces for the physical AN/PRC-160(V)1 unit */
+    .radio-chassis {
+      background:
+        radial-gradient(circle at 18% 12%, rgba(255,255,255,0.06) 0%, transparent 48%),
+        radial-gradient(circle at 85% 90%, rgba(0,0,0,0.35) 0%, transparent 55%),
+        linear-gradient(165deg, #353b31 0%, #262b24 45%, #1d211b 100%);
+      box-shadow:
+        0 20px 44px -14px rgba(0,0,0,0.65),
+        inset 0 1px 0 rgba(255,255,255,0.12),
+        inset 0 -3px 6px rgba(0,0,0,0.6);
+      border: 2px solid #41483c;
+    }
+
+    .radio-subpanel {
+      background: linear-gradient(180deg, #212520 0%, #181b17 100%);
+      box-shadow:
+        inset 0 2px 6px rgba(0,0,0,0.75),
+        0 1px 0 rgba(255,255,255,0.06);
+      border: 1px solid #32382e;
+    }
+
+    .kdu-bezel {
+      background: linear-gradient(170deg, #2c3129 0%, #1c201b 100%);
+      box-shadow:
+        inset 0 1px 1px rgba(255,255,255,0.11),
+        0 6px 16px rgba(0,0,0,0.65);
+      border: 1.5px solid #3e4539;
+    }
+
+    /* Authentic backlit transflective dot-matrix military LCD */
+    .lcd-frame {
+      background: #121511;
+      box-shadow:
+        inset 0 3px 10px rgba(0,0,0,0.9),
+        0 1px 0 rgba(255,255,255,0.08);
+      border: 2px solid #0b0d0a;
+    }
+
+    .lcd-screen {
+      position: relative;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .lcd-screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(0,0,0,0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,0,0,0.07) 1px, transparent 1px);
+      background-size: 3px 3px;
+      opacity: 0.55;
+    }
+
+    .lcd-off {
+      background: linear-gradient(160deg, #3c4237 0%, #31362d 100%);
+      color: rgba(20, 26, 18, 0.12);
+      box-shadow: inset 0 0 16px rgba(0,0,0,0.55);
+    }
+
+    .lcd-bl-off {
+      background: linear-gradient(160deg, #68755d 0%, #5a6651 100%);
+      color: #161e13;
+      box-shadow: inset 0 0 16px rgba(0,0,0,0.35);
+    }
+
+    .lcd-bl-nvg {
+      background: linear-gradient(160deg, #27442d 0%, #1d3522 100%);
+      color: #7ee38e;
+      box-shadow: inset 0 0 22px rgba(72, 220, 108, 0.16), 0 0 12px rgba(64, 195, 92, 0.12);
+    }
+
+    .lcd-bl-med {
+      background: linear-gradient(160deg, #8ba86b 0%, #7a985c 100%);
+      color: #121c0e;
+      box-shadow: inset 0 0 20px rgba(176, 224, 118, 0.25), 0 0 16px rgba(140, 190, 88, 0.22);
+    }
+
+    .lcd-bl-high {
+      background: linear-gradient(160deg, #a6c77c 0%, #92b668 100%);
+      color: #0e170a;
+      box-shadow: inset 0 0 24px rgba(210, 252, 150, 0.35), 0 0 22px rgba(164, 218, 102, 0.34);
+    }
+
+    .lcd-bl-off .lcd-inv {
+      background: #161e13;
+      color: #68755d;
+    }
+    .lcd-bl-med .lcd-inv {
+      background: #121c0e;
+      color: #96b872;
+    }
+    .lcd-bl-high .lcd-inv {
+      background: #0e170a;
+      color: #add082;
+    }
+    .lcd-bl-nvg .lcd-inv {
+      background: #7ee38e;
+      color: #172b1b;
+    }
+
+    /* Tactile molded rubber KDU keys */
+    .kdu-key {
+      position: relative;
+      background: linear-gradient(180deg, #3a3f38 0%, #272b26 60%, #1e211d 100%);
+      border: 1px solid #4a5047;
+      border-bottom: 2px solid #121411;
+      box-shadow:
+        0 3px 5px rgba(0,0,0,0.65),
+        inset 0 1px 0 rgba(255,255,255,0.14);
+      color: #ecefe9;
+      transition: transform 0.06s ease, box-shadow 0.06s ease, border-color 0.15s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .kdu-key:hover {
+      background: linear-gradient(180deg, #434941 0%, #2f342d 65%, #232722 100%);
+      border-color: #636b5f;
+    }
+
+    .kdu-key:active,
+    .kdu-key.key-pressed {
+      transform: translateY(1.5px);
+      box-shadow:
+        0 1px 2px rgba(0,0,0,0.8),
+        inset 0 2px 4px rgba(0,0,0,0.55);
+    }
+
+    .kdu-key-accent {
+      background: linear-gradient(180deg, #454b3f 0%, #2f342b 65%, #242820 100%);
+    }
+
+    .kdu-key-danger {
+      background: linear-gradient(180deg, #4e3430 0%, #372320 65%, #291917 100%);
+      border-color: #6f453f;
+    }
+
+    /* Rotary Function Switch */
+    .rotary-well {
+      background: radial-gradient(circle at 50% 50%, #131612 0%, #1c201b 70%, #2a3027 100%);
+      box-shadow:
+        inset 0 4px 10px rgba(0,0,0,0.85),
+        0 1px 0 rgba(255,255,255,0.08);
+      border: 1.5px solid #3a4036;
+    }
+
+    .rotary-knob {
+      background:
+        conic-gradient(from 0deg, #2e322c, #444940, #2a2e28, #3d423a, #262a24, #40463d, #2e322c);
+      box-shadow:
+        0 6px 14px rgba(0,0,0,0.85),
+        inset 0 1px 2px rgba(255,255,255,0.22),
+        inset 0 -2px 4px rgba(0,0,0,0.7);
+      border: 2px solid #181b17;
+      transition: transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+
+    /* Hardware Connector Styling */
+    .hw-port {
+      background: radial-gradient(circle at 38% 32%, #4a4f48 0%, #282c27 55%, #161815 100%);
+      border: 2px solid #596056;
+      box-shadow:
+        inset 0 2px 5px rgba(0,0,0,0.8),
+        0 2px 4px rgba(0,0,0,0.55);
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+    .hw-port:hover {
+      border-color: #9ba892;
+      transform: scale(1.04);
+    }
+
+    /* Screw Head Detail */
+    .hex-screw {
+      width: 11px;
+      height: 11px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, #5a6056, #252923 70%);
+      border: 1px solid #141713;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.2), 0 1px 2px rgba(0,0,0,0.6);
+      position: relative;
+    }
+    .hex-screw::after {
+      content: "";
+      position: absolute;
+      inset: 2.5px;
+      background: #141713;
+      clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+    }
+
+    /* Guided step amber beacon highlight */
+    @keyframes guidePulse {
+      0%, 100% {
+        box-shadow: 0 0 0 2px #f59e0b, 0 0 0 5px rgba(245, 158, 11, 0.4), 0 0 18px rgba(245, 158, 11, 0.65);
+      }
+      50% {
+        box-shadow: 0 0 0 3px #fbbf24, 0 0 0 8px rgba(245, 158, 11, 0.15), 0 0 26px rgba(251, 191, 36, 0.85);
+      }
+    }
+
+    .guide-target {
+      animation: guidePulse 1.35s ease-in-out infinite !important;
+      border-color: #fbbf24 !important;
+      z-index: 20;
+    }
+
+    .guide-badge-float {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #f59e0b;
+      color: #14110a;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 1px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+      z-index: 30;
+    }
+
+    /* Selected inspected button subtle outline */
+    .inspected-control {
+      outline: 2px solid rgba(134, 239, 172, 0.7);
+      outline-offset: 1px;
+    }
+
+    @keyframes blinkCursor {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.15; }
+    }
+    .lcd-blink {
+      animation: blinkCursor 0.9s infinite;
+    }
+
+    .ptt-btn {
+      background: linear-gradient(180deg, #363c33 0%, #242922 100%);
+      border: 1.5px solid #4c5448;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+    .ptt-btn.ptt-active {
+      background: linear-gradient(180deg, #991b1b 0%, #7f1d1d 100%);
+      border-color: #ef4444;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.55), inset 0 2px 6px rgba(0,0,0,0.45);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-3 sm:py-4 space-y-3.5">
+
+    <!-- TOP COMMAND BAR WITH SEARCH BAR + BUTTON -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-3.5 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center gap-3">
+        <!-- Title & Unit Designation -->
+        <div class="flex items-center justify-between lg:justify-start gap-3 shrink-0">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-lg bg-[#2a3126] border border-[#4a5543] flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-[#a3d474]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/>
+                <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/>
+                <circle cx="12" cy="12" r="2"/>
+                <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/>
+                <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight">AN/PRC-160(V)1 Army HF Radio Simulator</h1>
+              <p class="text-xs text-[var(--muted-foreground)]">L3Harris Falcon III® Wideband HF/VHF (1.5–60 MHz) • Interactive KDU Trainer</p>
+            </div>
+          </div>
+          <!-- Mobile Audio Button -->
+          <button id="audioToggleMobile" type="button" class="lg:hidden px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] hover:opacity-90 flex items-center gap-1.5" title="Toggle Radio Audio">
+            <span class="audio-icon">🔊</span>
+            <span class="audio-label">Audio On</span>
+          </button>
+        </div>
+
+        <!-- SEARCH BAR WITH SEARCH BUTTON -->
+        <div class="relative flex-1 min-w-0">
+          <form id="searchForm" class="flex items-stretch gap-1.5" autocomplete="off">
+            <div class="relative flex-1 min-w-0">
+              <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <input
+                id="guideSearchInput"
+                type="text"
+                placeholder="Search how to do something (e.g. program frequency, load COMSEC, ALE call, tune antenna, zeroize)..."
+                class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+              />
+              <button id="clearSearchBtn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-1" aria-label="Clear search">✕</button>
+            </div>
+            <button
+              id="guideSearchBtn"
+              type="submit"
+              class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition shrink-0 flex items-center gap-1.5 cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <span>Search Guide</span>
+            </button>
+          </form>
+
+          <!-- Search Results Dropdown -->
+          <div id="searchDropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-xl z-50 max-h-80 overflow-y-auto divide-y divide-[var(--border)]">
+          </div>
+        </div>
+
+        <!-- Mode Controls -->
+        <div class="hidden lg:flex items-center gap-2 shrink-0">
+          <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs" role="group" aria-label="Click interaction mode">
+            <button id="modeOperateBtn" type="button" class="px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">
+              Operate + Tips
+            </button>
+            <button id="modeInspectBtn" type="button" class="px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+              Inspect Tips Only
+            </button>
+          </div>
+          <button id="audioToggleDesktop" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] hover:opacity-90 flex items-center gap-1.5 cursor-pointer" title="Toggle Web Audio Radio Sound">
+            <span class="audio-icon">🔊</span>
+            <span class="audio-label">Audio</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Mode Switch + Quick Search Chips -->
+      <div class="mt-2.5 pt-2.5 border-t border-[var(--border)] flex flex-wrap items-center gap-1.5 text-xs">
+        <span class="text-[var(--muted-foreground)] font-medium mr-1">Quick Guides:</span>
+        <button type="button" data-quick-guide="prog_freq" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">Program Frequency</button>
+        <button type="button" data-quick-guide="load_comsec" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">Load COMSEC Keys</button>
+        <button type="button" data-quick-guide="ale_call" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">4G ALE Call</button>
+        <button type="button" data-quick-guide="tune_ant" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">Tune Antenna</button>
+        <button type="button" data-quick-guide="vhf_fm" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">VHF FM Net</button>
+        <button type="button" data-quick-guide="wbhf_data" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">Wideband 120kbps</button>
+        <button type="button" data-quick-guide="zeroize" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] hover:border-[var(--error)] transition cursor-pointer">Zeroize</button>
+        <div class="lg:hidden ml-auto flex items-center gap-1">
+          <button id="modeToggleMobile" type="button" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] font-medium">Mode: Operate + Tips</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN 2-COLUMN TACTICAL WORKSPACE -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+
+      <!-- LEFT COLUMN: PHYSICAL AN/PRC-160(V)1 HARDWARE + PRESET MEMORY BANK -->
+      <section class="xl:col-span-7 space-y-3.5 min-w-0">
+
+        <!-- PHYSICAL AN/PRC-160(V)1 FRONT PANEL -->
+        <div class="radio-chassis rounded-2xl p-3.5 sm:p-5 text-[#e4e8df] relative">
+          <!-- Corner Hex Screws -->
+          <div class="hex-screw absolute top-2.5 left-2.5"></div>
+          <div class="hex-screw absolute top-2.5 right-2.5"></div>
+          <div class="hex-screw absolute bottom-2.5 left-2.5"></div>
+          <div class="hex-screw absolute bottom-2.5 right-2.5"></div>
+
+          <!-- Top Hardware Stencil & Connectors Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3.5 border-b border-[#3a4136] pl-4 pr-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-mono font-bold tracking-[0.18em] text-[#cfd7c6]">L3HARRIS</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#181b17] border border-[#3e463a] text-[#a7c97e] tracking-wider">FALCON III®</span>
+              </div>
+              <div class="text-xs font-mono font-semibold text-[#9da895] tracking-wider mt-0.5">
+                RT-2060(C)/U &nbsp;•&nbsp; AN/PRC-160(V)1 &nbsp;•&nbsp; 1.5–60 MHz WBHF
+              </div>
+            </div>
+
+            <!-- Interactive Front-Panel Hardware Connectors -->
+            <div class="flex items-center gap-3 sm:gap-4 flex-wrap">
+              <!-- RF ANT BNC -->
+              <button type="button" data-control="PORT_ANT" class="group flex flex-col items-center gap-1 cursor-pointer relative" title="RF Antenna Port (BNC 50Ω)">
+                <div class="hw-port w-9 h-9 rounded-full flex items-center justify-center">
+                  <div class="w-4 h-4 rounded-full bg-[#111310] border-2 border-[#a89f78] flex items-center justify-center">
+                    <div class="w-1.5 h-1.5 rounded-full bg-[#d4c485]"></div>
+                  </div>
+                </div>
+                <span class="text-[10px] font-mono text-[#b7c0b0] tracking-wider">RF ANT</span>
+              </button>
+
+              <!-- J2 GPS -->
+              <button type="button" data-control="PORT_GPS" class="group flex flex-col items-center gap-1 cursor-pointer relative" title="J2 SAASM GPS Antenna">
+                <div class="hw-port w-8 h-8 rounded-full flex items-center justify-center">
+                  <div class="w-3.5 h-3.5 rounded-full bg-[#111310] border border-[#969d8f] flex items-center justify-center">
+                    <div class="w-1 h-1 rounded-full bg-[#d4c485]"></div>
+                  </div>
+                </div>
+                <span class="text-[10px] font-mono text-[#b7c0b0] tracking-wider">J2 GPS</span>
+              </button>
+
+              <!-- J1 AUDIO (U-229 6-pin) -->
+              <button type="button" data-control="PORT_AUDIO" class="group flex flex-col items-center gap-1 cursor-pointer relative" title="J1 Audio / Handset (U-229)">
+                <div class="hw-port w-9 h-9 rounded-full flex items-center justify-center">
+                  <div class="w-5 h-5 rounded-full bg-[#111310] border border-[#6e7568] grid grid-cols-3 gap-0.5 p-1">
+                    <span class="w-1 h-1 rounded-full bg-[#cbb974]"></span>
+                    <span class="w-1 h-1 rounded-full bg-[#cbb974]"></span>
+                    <span class="w-1 h-1 rounded-full bg-[#cbb974]"></span>
+                    <span class="w-1 h-1 rounded-full bg-[#cbb974]"></span>
+                    <span class="w-1 h-1 rounded-full bg-[#cbb974]"></span>
+                    <span class="w-1 h-1 rounded-full bg-[#cbb974]"></span>
+                  </div>
+                </div>
+                <span class="text-[10px] font-mono text-[#b7c0b0] tracking-wider">J1 AUD</span>
+              </button>
+
+              <!-- J3 DATA / FILL -->
+              <button type="button" data-control="PORT_DATA" class="group flex flex-col items-center gap-1 cursor-pointer relative" title="J3 Data / Fill / USB">
+                <div class="hw-port w-8 h-8 rounded-full flex items-center justify-center">
+                  <div class="w-4 h-4 rounded-full bg-[#111310] border border-[#727a6c] flex items-center justify-center">
+                    <div class="w-2 h-2 rounded-full border border-[#cbb974]"></div>
+                  </div>
+                </div>
+                <span class="text-[10px] font-mono text-[#b7c0b0] tracking-wider">J3 DATA</span>
+              </button>
+
+              <!-- HUB Cap -->
+              <button type="button" data-control="PORT_HUB" class="group flex flex-col items-center gap-1 cursor-pointer relative" title="Hold-Up Battery (3.6V Li)">
+                <div class="hw-port w-8 h-8 rounded-full flex items-center justify-center">
+                  <div class="w-4 h-0.5 bg-[#8c9486] rounded"></div>
+                </div>
+                <span class="text-[10px] font-mono text-[#b7c0b0] tracking-wider">HUB</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- MAIN RADIO FACE: LEFT ROTARY/HANDSET BAY + RIGHT KDU -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+
+            <!-- LEFT BAY: ROTARY FUNCTION SWITCH + SKL FILL + HANDSET PTT -->
+            <div class="md:col-span-4 flex flex-col justify-between gap-3">
+
+              <!-- FUNCTION ROTARY SWITCH -->
+              <div class="radio-subpanel rounded-xl p-3 flex flex-col items-center">
+                <div class="w-full flex items-center justify-between mb-2">
+                  <span class="text-[10px] font-mono uppercase tracking-[0.14em] text-[#a5b09c] font-bold">Function Switch</span>
+                  <span id="funcBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#273322] text-[#a6dc7e] border border-[#445c39]">PT</span>
+                </div>
+
+                <!-- Arc Detent Labels & Rotating Knob -->
+                <div class="relative w-44 h-36 flex items-center justify-center select-none">
+                  <!-- Detent Position Buttons arranged in an arc -->
+                  <button type="button" id="sw-OFF" data-control="SW_OFF" class="absolute left-1 bottom-7 px-2 py-1 rounded text-[11px] font-mono font-bold bg-[#1a1d19] border border-[#454d40] text-[#d3dacd] hover:border-[#9eb38c] cursor-pointer transition">OFF</button>
+                  <button type="button" id="sw-PT" data-control="SW_PT" class="absolute left-6 top-4 px-2 py-1 rounded text-[11px] font-mono font-bold bg-[#1a1d19] border border-[#454d40] text-[#d3dacd] hover:border-[#9eb38c] cursor-pointer transition">PT</button>
+                  <button type="button" id="sw-CT" data-control="SW_CT" class="absolute left-1/2 -translate-x-1/2 top-0 px-2 py-1 rounded text-[11px] font-mono font-bold bg-[#1a1d19] border border-[#454d40] text-[#9de38a] hover:border-[#9de38a] cursor-pointer transition">CT</button>
+                  <button type="button" id="sw-LD" data-control="SW_LD" class="absolute right-6 top-4 px-2 py-1 rounded text-[11px] font-mono font-bold bg-[#1a1d19] border border-[#454d40] text-[#fbbf24] hover:border-[#fbbf24] cursor-pointer transition">LD</button>
+                  <button type="button" id="sw-Z" data-control="SW_Z" class="absolute right-2 bottom-7 px-2 py-1 rounded text-[11px] font-mono font-bold bg-[#381917] border border-[#8f3831] text-[#fca5a5] hover:border-[#ef4444] cursor-pointer transition" title="Pull-to-turn Zeroize">Z</button>
+
+                  <!-- Rotary Well & Fluted Knob -->
+                  <div class="rotary-well w-20 h-20 rounded-full flex items-center justify-center mt-8">
+                    <div id="rotaryKnob" class="rotary-knob w-16 h-16 rounded-full relative flex items-start justify-center cursor-pointer" data-control="ROTARY_KNOB" title="Click detent labels or knob to rotate">
+                      <!-- White Index Pointer Bar -->
+                      <div class="w-1.5 h-6 bg-[#f2f5ee] rounded-full mt-1.5 shadow"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Status LEDs -->
+                <div class="w-full grid grid-cols-3 gap-1.5 pt-2 border-t border-[#2d332a] text-[10px] font-mono text-center">
+                  <div class="flex flex-col items-center gap-0.5">
+                    <span id="ledPwr" class="w-2.5 h-2.5 rounded-full bg-[#4ade80] shadow-[0_0_8px_#4ade80]"></span>
+                    <span class="text-[#99a392]">PWR</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-0.5">
+                    <span id="ledTx" class="w-2.5 h-2.5 rounded-full bg-[#3a2220] border border-[#52322f]"></span>
+                    <span class="text-[#99a392]">TX RF</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-0.5">
+                    <span id="ledCrypto" class="w-2.5 h-2.5 rounded-full bg-[#2e3829] border border-[#45543e]"></span>
+                    <span class="text-[#99a392]">COMSEC</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SIMULATED SKL FILL DEVICE + HANDSET PTT -->
+              <div class="radio-subpanel rounded-xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10px] font-mono uppercase tracking-[0.12em] text-[#a5b09c] font-bold whitespace-nowrap">Peripherals</span>
+                  <span id="antennaReadout" class="text-[10px] font-mono text-[#a3d474] whitespace-nowrap">OE-505 • SWR 1.2</span>
+                </div>
+
+                <!-- Push-To-Talk Handset Trigger -->
+                <button
+                  type="button"
+                  id="pttBtn"
+                  data-control="PTT"
+                  class="ptt-btn w-full py-2.5 px-2.5 rounded-lg text-[11px] font-mono font-bold text-[#eef2ea] flex items-center justify-between gap-2 cursor-pointer transition relative whitespace-nowrap"
+                >
+                  <span class="flex items-center gap-1.5 min-w-0">
+                    <span id="pttDot" class="w-2.5 h-2.5 rounded-full bg-[#7f8c78] shrink-0"></span>
+                    <span>H-250 PTT (HOLD)</span>
+                  </span>
+                  <span id="pttStateLabel" class="text-[10px] px-1.5 py-0.5 rounded bg-[#181b17] text-[#a9b3a1] shrink-0">RX</span>
+                </button>
+
+                <!-- AN/PYQ-10 SKL Key Fill Action -->
+                <button
+                  type="button"
+                  id="sklFillBtn"
+                  data-control="SKL_FILL"
+                  class="kdu-key w-full py-2 px-2.5 rounded-lg text-[11px] font-mono flex items-center justify-between gap-2 relative whitespace-nowrap"
+                >
+                  <span class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-[#fbbf24]">🔑</span>
+                    <span>AN/PYQ-10 SKL Fill</span>
+                  </span>
+                  <span id="sklKeyCount" class="text-[10px] text-[#a3d474] shrink-0">5 TEK</span>
+                </button>
+
+                <!-- Mini RF / Audio Signal Meter -->
+                <div class="pt-1">
+                  <div class="flex items-center justify-between text-[10px] font-mono text-[#97a38f] mb-1">
+                    <span id="rfMeterLabel">RX NOISE FLOOR</span>
+                    <span id="rfMeterValue">-102 dBm • S4</span>
+                  </div>
+                  <div class="h-2 rounded-full bg-[#121511] border border-[#2d332a] overflow-hidden flex gap-0.5 p-0.5" id="rfMeterBars">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT BAY: REMOVABLE FALCON III KDU (KEYPAD DISPLAY UNIT) -->
+            <div class="md:col-span-8 kdu-bezel rounded-xl p-3 sm:p-4 flex flex-col gap-3">
+              <!-- KDU Header Strip -->
+              <div class="flex items-center justify-between text-[10px] font-mono text-[#9ca794] px-0.5">
+                <span class="tracking-widest font-bold">KEYPAD DISPLAY UNIT (KDU)</span>
+                <div class="flex items-center gap-2">
+                  <span id="kduOfflineBadge" class="hidden px-1.5 py-0.5 rounded bg-[#4a2b16] text-[#fdba74] border border-[#9a5526] font-bold">OFFLINE • PGM</span>
+                  <span id="kduLockBadge" class="hidden px-1.5 py-0.5 rounded bg-[#3b3319] text-[#fde047] border border-[#857229] font-bold">🔒 LOCKED</span>
+                  <span id="kduBlBadge" class="text-[#a3b09a]">BL: MED</span>
+                </div>
+              </div>
+
+              <!-- DOT-MATRIX MONOCHROME TACTICAL LCD -->
+              <div class="lcd-frame rounded-lg p-1.5">
+                <div
+                  id="lcdScreen"
+                  data-control="LCD_SCREEN"
+                  class="lcd-screen lcd-bl-med rounded px-3 py-2.5 min-h-[146px] flex flex-col justify-between cursor-pointer"
+                  title="Click LCD for display legend & status tips"
+                >
+                  <!-- Rendered dynamically by JS -->
+                </div>
+              </div>
+
+              <!-- AUTHENTIC 18-KEY FALCON III TACTILE KEYPAD -->
+              <div class="grid grid-cols-12 gap-2 pt-0.5">
+
+                <!-- LEFT ROCKER COLUMN: PRE +/- & VOL +/- (3 cols) -->
+                <div class="col-span-3 flex flex-col gap-2">
+                  <div class="flex flex-col gap-1 bg-[#181b17] p-1 rounded-lg border border-[#31372e]">
+                    <button type="button" id="key-PRE_UP" data-control="KEY_PRE_UP" class="kdu-key kdu-key-accent rounded py-2.5 px-1 flex flex-col items-center justify-center leading-none">
+                      <span class="text-xs font-bold font-mono">PRE +</span>
+                      <span class="text-[9px] text-[#b4c2aa] mt-0.5">▲ CH</span>
+                    </button>
+                    <button type="button" id="key-PRE_DN" data-control="KEY_PRE_DN" class="kdu-key kdu-key-accent rounded py-2.5 px-1 flex flex-col items-center justify-center leading-none">
+                      <span class="text-xs font-bold font-mono">PRE −</span>
+                      <span class="text-[9px] text-[#b4c2aa] mt-0.5">▼ CH</span>
+                    </button>
+                  </div>
+
+                  <div class="flex flex-col gap-1 bg-[#181b17] p-1 rounded-lg border border-[#31372e]">
+                    <button type="button" id="key-VOL_UP" data-control="KEY_VOL_UP" class="kdu-key kdu-key-accent rounded py-2.5 px-1 flex flex-col items-center justify-center leading-none">
+                      <span class="text-xs font-bold font-mono">VOL +</span>
+                      <span class="text-[9px] text-[#b4c2aa] mt-0.5">🔊 UP</span>
+                    </button>
+                    <button type="button" id="key-VOL_DN" data-control="KEY_VOL_DN" class="kdu-key kdu-key-accent rounded py-2.5 px-1 flex flex-col items-center justify-center leading-none">
+                      <span class="text-xs font-bold font-mono">VOL −</span>
+                      <span class="text-[9px] text-[#b4c2aa] mt-0.5">🔉 DN</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- CENTER 3x4 DUAL-LEGEND MATRIX (6 cols) -->
+                <div class="col-span-6 grid grid-cols-3 gap-1.5">
+                  <button type="button" id="key-1" data-control="KEY_1" class="kdu-key rounded-md py-2 px-1 flex flex-col items-center justify-center">
+                    <span class="text-sm font-bold font-mono leading-none">1</span>
+                    <span class="text-[10px] font-mono text-[#d7c27c] mt-0.5 leading-none">LT</span>
+                  </button>
+                  <button type="button" id="key-2" data-control="KEY_2" class="kdu-key rounded-md py-2 px-1 flex flex-col items-center justify-center">
+                    <span class="text-sm font-bold font-mono leading-none">2</span>
+                    <span class="text-[10px] font-mono text-[#d7c27c] mt-0.5 leading-none">CALL</span>
+                  </button>
+                  <button type="button" id="key-3" data-control="KEY_3" class="kdu-key rounded-md py-2 px-1 flex flex-col items-center justify-center">
+                    <span class="text-sm font-bold font-mono leading-none">3</span>
+                    <span class="text-[10px] font-mono text-[#d7c27c] mt-0.5 leading-none">MODE</span>
+                  </button>
+
+                  <button type="button" id="key-4" data-control="KEY_4" class="kdu-key rounded-md py-2 px-1 flex flex-col items-center justify-center">
+                    <span class="text-sm font-bold font-mono leading-none">4</span>
+                    <span class="text-[10px] font-mono text-[#d7c27c] mt-0.5 leading-none">SQ</span>
+                  </button>
+                  <button type="button" id="key-5" data-control="KEY_5" class="kdu-key kdu-key-danger rounded-md py-2 px-1 flex flex-col items-center justify-center">
+                    <span class="text-sm font-bold font-mono leading-none">5</span>
+                    <span class="text-[10px] font-mono text-[#fca5a5] mt-0.5 leading-none">ZERO</span>
+                  </button>
+                  <button type="button" id="key-6" data-control="KEY_6" class="kdu-key rounded-md py-2 px-1 flex flex-col items-center justify-center">
+                    <span class="text-sm font-bold font-mono leading-none">6</span>
+                    <span class="text-[10px] font-mono text-[#d7c27c] mt-0.5 leading-none">DATA</span>
+                  </button>
+
+                  <button type="button" id="key-7" data-control="KEY_7" class="kdu-key rounded-md py-2 px-1 flex flex-col items-center justify-center">
+                    <span class="text-sm font-bold font-mono leading-none">7</span>
+                    <span class="text-[10px] font-mono text-[#9ee38c] mt-0.5 leading-none">OPT</span>
+                  </button>
+                  <button type="button" id="key-8" data-control="KEY_8" class="kdu-key rounded-md py-2 px-1 flex flex-col items-center justify-center">
+                    <span class="text-sm font-bold font-mono leading-none">8</span>
+                    <span class="text-[10px] font-mono text-[#9ee38c] mt-0.5 leading-none">PGM</span>
+                  </button>
+                  <button type="button" id="key-9" data-control="KEY_9" class="kdu-key rounded-md py-2 px-1 flex flex-col items-center justify-center">
+                    <span class="text-sm font-bold font-mono leading-none">9</span>
+                    <span class="text-[10px] font-mono text-[#d7c27c] mt-0.5 leading-none">MOD</span>
+                  </button>
+
+                  <button type="button" id="key-CLR" data-control="KEY_CLR" class="kdu-key kdu-key-accent rounded-md py-2 px-1 flex flex-col items-center justify-center">
+                    <span class="text-xs font-bold font-mono leading-none text-[#fda4af]">CLR</span>
+                    <span class="text-[9px] font-mono text-[#b3bcae] mt-0.5 leading-none">BACK</span>
+                  </button>
+                  <button type="button" id="key-0" data-control="KEY_0" class="kdu-key rounded-md py-2 px-1 flex flex-col items-center justify-center">
+                    <span class="text-sm font-bold font-mono leading-none">0</span>
+                    <span class="text-[10px] font-mono text-[#d7c27c] mt-0.5 leading-none">BIT</span>
+                  </button>
+                  <button type="button" id="key-ENT" data-control="KEY_ENT" class="kdu-key kdu-key-accent rounded-md py-2 px-1 flex flex-col items-center justify-center">
+                    <span class="text-xs font-bold font-mono leading-none text-[#86efac]">ENT</span>
+                    <span class="text-[9px] font-mono text-[#b3bcae] mt-0.5 leading-none">OK</span>
+                  </button>
+                </div>
+
+                <!-- RIGHT NAVIGATION CLUSTER: ARROWS (3 cols) -->
+                <div class="col-span-3 flex flex-col justify-center bg-[#181b17] p-1.5 rounded-lg border border-[#31372e]">
+                  <div class="grid grid-cols-3 gap-1 items-center">
+                    <div></div>
+                    <button type="button" id="key-UP" data-control="KEY_UP" class="kdu-key rounded py-2.5 flex items-center justify-center text-sm font-bold" aria-label="Up Arrow">▲</button>
+                    <div></div>
+
+                    <button type="button" id="key-LEFT" data-control="KEY_LEFT" class="kdu-key rounded py-2.5 flex items-center justify-center text-sm font-bold" aria-label="Left Arrow">◄</button>
+                    <div class="w-full h-6 rounded-full bg-[#121511] border border-[#2d332a] flex items-center justify-center text-[8px] font-mono text-[#6f7968]">NAV</div>
+                    <button type="button" id="key-RIGHT" data-control="KEY_RIGHT" class="kdu-key rounded py-2.5 flex items-center justify-center text-sm font-bold" aria-label="Right Arrow">►</button>
+
+                    <div></div>
+                    <button type="button" id="key-DOWN" data-control="KEY_DOWN" class="kdu-key rounded py-2.5 flex items-center justify-center text-sm font-bold" aria-label="Down Arrow">▼</button>
+                    <div></div>
+                  </div>
+                  <div class="text-[9px] font-mono text-center text-[#879280] mt-2 leading-tight">MENU &amp; DIGIT<br/>SELECTOR</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIVE PROGRAMMED PRESETS MEMORY BANK -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div>
+              <h2 class="text-xs sm:text-sm font-bold tracking-tight">Programmed Net Presets (Live Radio Memory)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Changes programmed via <kbd class="px-1 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] font-mono text-[11px]">8 / PGM</kbd> update immediately below. Click any preset to tune.</p>
+            </div>
+            <span id="activePresetSummary" class="text-xs font-mono px-2 py-1 rounded-md bg-[var(--background)] border border-[var(--border)]">Active: P01</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] font-mono">
+                  <th class="py-1.5 pr-2">CH</th>
+                  <th class="py-1.5 pr-2">NET NAME</th>
+                  <th class="py-1.5 pr-2">FREQ (MHz)</th>
+                  <th class="py-1.5 pr-2">MODE</th>
+                  <th class="py-1.5 pr-2">MOD / BW</th>
+                  <th class="py-1.5 pr-2">PWR</th>
+                  <th class="py-1.5">CRYPTO</th>
+                </tr>
+              </thead>
+              <tbody id="presetsTableBody" class="font-mono divide-y divide-[var(--border)]">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: GUIDED STEP-BY-STEP TRAINER + BUTTON TIPS INSPECTOR -->
+      <aside class="xl:col-span-5 space-y-3.5 min-w-0">
+
+        <!-- CARD 1: INTERACTIVE STEP-BY-STEP GUIDED PROCEDURE TRAINER -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-sm">
+          <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-amber-500/20 text-amber-500 text-xs font-bold">★</span>
+                <h2 id="guidePanelTitle" class="text-sm font-bold tracking-tight">Guided Procedures &amp; Walkthroughs</h2>
+              </div>
+              <p id="guidePanelSubtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5">Search above or choose a procedure to see highlighted buttons and step-by-step instructions.</p>
+            </div>
+            <button id="exitGuideBtn" type="button" class="hidden text-xs px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:border-[var(--error)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer shrink-0">
+              Exit Guide
+            </button>
+          </div>
+
+          <!-- Active Guide View (Hidden when idle) -->
+          <div id="activeGuideContainer" class="hidden pt-3 space-y-3">
+            <!-- Progress Bar -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span id="guideStepCounter" class="font-semibold text-[var(--primary)]">Step 1 of 6</span>
+                <span id="guideAutoVerifyTag" class="text-[11px] text-[var(--muted-foreground)]">Amber button pulses on radio • Auto-advances</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-[var(--background)] overflow-hidden border border-[var(--border)]">
+                <div id="guideProgressBar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width: 16%"></div>
+              </div>
+            </div>
+
+            <!-- Current Step Highlight Box -->
+            <div id="guideCurrentStepBox" class="rounded-lg bg-[var(--background)] border border-amber-500/50 p-3 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span id="guideCurrentActionBadge" class="inline-flex items-center gap-1 text-xs font-mono font-bold px-2 py-0.5 rounded bg-amber-500 text-black">PRESS: 8 / PGM</span>
+                <button id="guideDoStepBtn" type="button" class="text-xs font-medium text-[var(--link)] hover:underline cursor-pointer">Simulate this press →</button>
+              </div>
+              <p id="guideCurrentInstruction" class="text-xs sm:text-sm font-medium leading-snug"></p>
+              <p id="guideCurrentReason" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+            </div>
+
+            <!-- All Steps Checklist -->
+            <ol id="guideStepsList" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></ol>
+
+            <!-- Navigation Footer -->
+            <div class="flex items-center justify-between pt-2 border-t border-[var(--border)] gap-2">
+              <button id="guidePrevBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] hover:opacity-90 cursor-pointer disabled:opacity-40">← Prev</button>
+              <button id="guideRestartBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Restart</button>
+              <button id="guideNextBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Next Step →</button>
+            </div>
+          </div>
+
+          <!-- Idle Procedure Directory (Visible when no guide is active) -->
+          <div id="guideDirectoryContainer" class="pt-3 space-y-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="guideDirectoryGrid">
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 2: CLICKED BUTTON / CONTROL TIPS & HINTS INSPECTOR -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-sm">
+          <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="tipControlBadge" class="px-2 py-0.5 rounded font-mono text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">8 / PGM</span>
+                <h2 id="tipControlTitle" class="text-sm font-bold tracking-tight truncate">Program Mode / Digit 8</h2>
+              </div>
+              <p id="tipControlCategory" class="text-xs text-[var(--muted-foreground)] mt-0.5">Click any button, rotary position, connector, or LCD on the radio for instant tips.</p>
+            </div>
+            <span id="tipModePill" class="text-[11px] px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] shrink-0">Operate + Tips</span>
+          </div>
+
+          <div class="pt-3 space-y-3 text-xs">
+            <!-- What It Does -->
+            <div>
+              <div class="font-semibold text-[var(--foreground)] mb-1">What This Control Does</div>
+              <p id="tipWhatItDoes" class="text-[var(--muted-foreground)] leading-relaxed"></p>
+            </div>
+
+            <!-- Live Context Feedback -->
+            <div id="tipContextBox" class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-2.5 flex items-start gap-2">
+              <span class="text-sm leading-none mt-0.5">📡</span>
+              <div class="min-w-0">
+                <div class="font-semibold text-[var(--foreground)] text-[11px] uppercase tracking-wider">Live Radio Context</div>
+                <p id="tipLiveContext" class="text-[var(--muted-foreground)] mt-0.5 leading-snug"></p>
+              </div>
+            </div>
+
+            <!-- Field Operator Tips & Hints -->
+            <div>
+              <div class="font-semibold text-[var(--foreground)] mb-1.5">Operator Tips &amp; Field Hints</div>
+              <ul id="tipHintsList" class="space-y-1.5 text-[var(--muted-foreground)]"></ul>
+            </div>
+
+            <!-- Related Guided Procedures -->
+            <div id="tipRelatedWrap" class="pt-2 border-t border-[var(--border)]">
+              <div class="font-semibold text-[var(--foreground)] mb-1.5">Try a Guided Walkthrough Using This Control</div>
+              <div id="tipRelatedBtns" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+
+      </aside>
+    </div>
+  </div>
+
+  <!-- SAFETY CONFIRMATION MODAL FOR ROTARY ZEROIZE (Z) -->
+  <div id="zeroizeModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border-2 border-red-500/80 rounded-xl max-w-md w-full p-5 shadow-2xl space-y-3">
+      <div class="flex items-center gap-2.5 text-red-500">
+        <span class="text-xl">⚠️</span>
+        <h3 class="text-base font-bold">PULL-TO-TURN SAFETY: ZEROIZE (Z)</h3>
+      </div>
+      <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+        On a real AN/PRC-160(V), the <strong class="text-[var(--foreground)]">Z</strong> position has a mechanical pull-to-turn detent to prevent accidental key erasure. Rotating to <strong class="text-red-400">Z</strong> immediately wipes all loaded Type-1 Sierra II, AES, and Citadel COMSEC keys from volatile memory.
+      </p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="cancelZeroizeBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] cursor-pointer">Cancel (Keep Keys)</button>
+        <button id="confirmZeroizeBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white hover:bg-red-700 cursor-pointer">Pull &amp; Zeroize Now</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. REALISTIC WEB AUDIO SYNTHESIZER (Tactile Beeps, HF Static, ALE, Relays)
+  // =========================================================================
+  const AudioEngine = {
+    ctx: null,
+    enabled: true,
+    noiseNode: null,
+    noiseGain: null,
+    initialized: false,
+
+    ensure() {
+      if (!this.enabled) return null;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        this.ctx = new AC();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      if (!this.initialized && this.ctx) {
+        this.initNoiseFloor();
+        this.initialized = true;
+      }
+      return this.ctx;
+    },
+
+    initNoiseFloor() {
+      const ctx = this.ctx;
+      if (!ctx) return;
+      const bufferSize = ctx.sampleRate * 2;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      // Warm band-limited HF atmospheric hiss
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.950 * b2 + white * 0.048;
+        data[i] = (b0 + b1 + b2 + white * 0.12) * 0.35;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1150;
+      filter.Q.value = 1.1;
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start();
+
+      this.noiseNode = src;
+      this.noiseGain = gain;
+    },
+
+    updateNoiseFloor(radio) {
+      if (!this.noiseGain || !this.ctx) return;
+      const shouldPlay =
+        this.enabled &&
+        radio.funcSwitch !== 'OFF' &&
+        radio.funcSwitch !== 'Z' &&
+        !radio.booting &&
+        radio.screen === 'OPER' &&
+        !radio.squelchOn &&
+        !radio.txActive;
+      const target = shouldPlay ? (radio.volume / 9) * 0.045 : 0;
+      this.noiseGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.06);
+    },
+
+    beep(freq = 1850, duration = 0.032, vol = 0.06, type = 'sine') {
+      if (!this.enabled || !radioState.keyBeeps) return;
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(vol, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration + 0.01);
+    },
+
+    confirmBeep() {
+      this.beep(2050, 0.03, 0.055);
+      setTimeout(() => this.beep(2450, 0.045, 0.055), 45);
+    },
+
+    errorBeep() {
+      this.beep(420, 0.12, 0.07, 'sawtooth');
+    },
+
+    rotaryClick() {
+      if (!this.enabled) return;
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(280, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(90, ctx.currentTime + 0.025);
+      gain.gain.setValueAtTime(0.09, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.03);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.035);
+    },
+
+    relayClicks(count = 6) {
+      if (!this.enabled) return;
+      for (let i = 0; i < count; i++) {
+        setTimeout(() => this.rotaryClick(), i * 165 + Math.random() * 45);
+      }
+    },
+
+    aleHandshake() {
+      if (!this.enabled) return;
+      const ctx = this.ensure();
+      if (!ctx) return;
+      // MIL-STD-188-141 8-FSK style tonal sequence
+      const tones = [750, 1250, 1750, 1000, 2250, 1500, 2000, 1250, 2500, 1750];
+      tones.forEach((f, idx) => {
+        setTimeout(() => {
+          this.beep(f, 0.075, 0.055, 'sine');
+        }, idx * 80);
+      });
+    },
+
+    pttKeyTone(on = true) {
+      if (!this.enabled) return;
+      this.beep(on ? 1150 : 880, 0.04, 0.05, 'triangle');
+    }
+  };
+
+  // =========================================================================
+  // 2. CONTROL TIPS & OPERATOR HINTS DATABASE (Every Clickable Hardware Part)
+  // =========================================================================
+  const CONTROL_TIPS = {
+    KEY_1: {
+      badge: '1 / LT',
+      title: 'Backlight / NVG & Digit 1',
+      category: 'KDU Dual-Function Key',
+      what: 'Cycles the KDU LCD backlight brightness between NVG (Night Vision Goggle compatible dim green), MED, HIGH, and OFF. During frequency or numeric entry, inputs the digit "1".',
+      hints: [
+        'Use NVG mode during night operations to avoid blooming night vision optics or compromising light discipline.',
+        'Turn backlight OFF in bright sunlight—the transflective LCD stays crisp while saving BB-2590 battery life.',
+        'When typing frequencies inside 8 / PGM, this key immediately enters the numeral 1.'
+      ],
+      relatedGuides: ['nvg_light', 'prog_freq']
+    },
+    KEY_2: {
+      badge: '2 / CALL',
+      title: 'ALE / 3G / 4G Link Call & Digit 2',
+      category: 'KDU Dual-Function Key',
+      what: 'Initiates an Automatic Link Establishment (2G, 3G, or 4G ALE) call to another tactical station or net (e.g., TOC6, ALPHA2, MEDEVAC). Enters digit "2" during numeric entry.',
+      hints: [
+        'In ALE modes, the AN/PRC-160 automatically scans frequencies, evaluates Link Quality Analysis (LQA), and picks the best ionospheric channel.',
+        'Press 2 / CALL, select your target callsign with ▲/▼, then press ENT to transmit the link handshake.',
+        'Press CLR while linked to tear down (terminate) an active ALE link and return to scanning.'
+      ],
+      relatedGuides: ['ale_call', 'prog_freq']
+    },
+    KEY_3: {
+      badge: '3 / MODE',
+      title: 'Operating Waveform Mode & Digit 3',
+      category: 'KDU Dual-Function Key',
+      what: 'Switches the radio operational waveform between FIX (Fixed Frequency), 2G-ALE, 3G-ALE (STANAG 4538), 4G-ALE (Wideband ALE), HOP (ECCM Anti-Jam Frequency Hopping), and WBHF (Wideband HF Data). Enters digit "3" when typing.',
+      hints: [
+        'Use FIX for manual point-to-point SSB voice or VHF FM nets.',
+        'Use 4G-ALE or WBHF for high-speed Beyond-Line-Of-Sight (BLOS) data up to 120 kbps over 24 kHz channels.',
+        'HOP (ECCM) requires accurate Time-of-Day (TOD) via SAASM GPS and a loaded hopping/COMSEC key.'
+      ],
+      relatedGuides: ['ale_call', 'wbhf_data', 'gps_tod']
+    },
+    KEY_4: {
+      badge: '4 / SQ',
+      title: 'Squelch Control & Digit 4',
+      category: 'KDU Dual-Function Key',
+      what: 'Toggles receiver squelch ON/OFF and opens the squelch threshold selector (Levels 1–9). Enters digit "4" in numeric input fields.',
+      hints: [
+        'HF bands have high atmospheric noise—enabling active voice/syllabic squelch prevents constant static fatigue in the H-250 handset.',
+        'If trying to hear a very weak distant HF station near the noise floor, temporarily turn Squelch OFF.',
+        'In VHF FM (30–60 MHz), squelch defaults to carrier/tone squelch for clean line-of-sight audio.'
+      ],
+      relatedGuides: ['sq_vol', 'vhf_fm']
+    },
+    KEY_5: {
+      badge: '5 / ZERO',
+      title: 'Zeroize Menu & Digit 5',
+      category: 'KDU Security Key',
+      what: 'Opens the software Zeroize menu to selectively erase COMSEC cryptographic keys or wipe programmed mission presets. Enters digit "5" during frequency entry.',
+      hints: [
+        'In a true capture/compromise emergency, the mechanical Rotary Switch "Z" position is faster and works even without navigating menus.',
+        'Zeroizing keys deletes TEK/KEK material immediately—you will need an AN/PYQ-10 SKL fill in LD mode to restore CT encrypted comms.',
+        'Always verify whether you want to zeroize COMSEC only or ALL mission data.'
+      ],
+      relatedGuides: ['zeroize', 'load_comsec']
+    },
+    KEY_6: {
+      badge: '6 / DATA',
+      title: 'Wideband HF / Data Rate & Digit 6',
+      category: 'KDU Dual-Function Key',
+      what: 'Quickly configures Wideband HF channel bandwidth (3 kHz, 6 kHz, 12 kHz, 24 kHz) and MIL-STD-188-110D modem data rate up to 120 kbps. Enters digit "6" when typing.',
+      hints: [
+        'Standard HF voice uses 3 kHz bandwidth; widening to 12 kHz or 24 kHz unlocks Falcon III Wideband HF data up to 120 kbps.',
+        'Both transmitting and receiving stations must match bandwidth and waveform settings (or negotiate automatically via 4G-ALE).',
+        'Wider HF channels require cleaner spectrum—step back to 3 kHz or 6 kHz if interference degrades SNR.'
+      ],
+      relatedGuides: ['wbhf_data', 'ale_call']
+    },
+    KEY_7: {
+      badge: '7 / OPT',
+      title: 'Options Menu (Tune, BIT, GPS, Power) & Digit 7',
+      category: 'KDU System Options Key',
+      what: 'Opens the operational Options menu WITHOUT taking the radio offline: Antenna Coupler Tune, Built-In Self-Test (BIT), SAASM GPS & Time-of-Day, Quick TX Power, Keypad Lock, and Battery Diagnostics.',
+      hints: [
+        'Unlike 8 / PGM, opening 7 / OPT keeps your receiver active so you don’t miss incoming traffic.',
+        'Always run ANTENNA TUNE after changing HF bands or relocating your NVIS/whip antenna to keep SWR below 1.5:1.',
+        'Use OPT → TX POWER to drop to 1W or 5W for Low Probability of Intercept (LPI) and longer battery endurance.'
+      ],
+      relatedGuides: ['tune_ant', 'bit_test', 'gps_tod', 'tx_power']
+    },
+    KEY_8: {
+      badge: '8 / PGM',
+      title: 'Program Mode & Digit 8',
+      category: 'KDU Programming Key',
+      what: 'Enters the full Radio Programming menu (NET PRESETS, COMSEC/KEYS, ALE/NET ADDR, RADIO CONFIG). Enters digit "8" when editing frequencies.',
+      hints: [
+        'IMPORTANT: The AN/PRC-160 goes OFFLINE when inside PGM—no voice or data can be received or transmitted until you exit with CLR.',
+        'You can program up to 99 full Net Presets covering 1.5000 to 59.9999 MHz.',
+        'After changing a preset’s frequency, modulation, or power, press ENT to store and CLR repeatedly to return to the live Operational screen.'
+      ],
+      relatedGuides: ['prog_freq', 'vhf_fm', 'change_mod']
+    },
+    KEY_9: {
+      badge: '9 / MOD',
+      title: 'Quick Modulation Select & Digit 9',
+      category: 'KDU Dual-Function Key',
+      what: 'Directly cycles emission modulation for the active channel: USB (Upper Sideband), LSB (Lower Sideband), AME (AM Equivalent), CW (Morse), and FM (VHF 30–60 MHz). Enters digit "9" in numeric mode.',
+      hints: [
+        'Standard U.S. Army / NATO military HF voice almost always uses USB (Upper Sideband, J3E) across the entire 1.5–30 MHz band.',
+        'Switch to FM (F3E) when operating on VHF tactical channels between 30.0000 and 59.9999 MHz.',
+        'CW (A1A) punches through extreme noise and jamming when voice cannot get through.'
+      ],
+      relatedGuides: ['change_mod', 'vhf_fm']
+    },
+    KEY_0: {
+      badge: '0 / BIT',
+      title: 'Quick Built-In Test (BIT) & Digit 0',
+      category: 'KDU Dual-Function Key',
+      what: 'Launches a rapid Built-In Self-Test (BIT) from the operational screen to verify RF PA, Sierra II Crypto, DSP, Antenna Coupler, and GPS health. Enters digit "0" during numeric programming.',
+      hints: [
+        'Run a BIT check during PMCS (Preventive Maintenance Checks & Services) before stepping off on mission.',
+        'Ensure your antenna is connected before running RF tests so reflected power does not trigger a coupler fault.',
+        'When entering frequencies below 10 MHz (like 7.4250 MHz), enter a leading zero: 0-7-4-2-5-0.'
+      ],
+      relatedGuides: ['bit_test', 'prog_freq']
+    },
+    KEY_CLR: {
+      badge: 'CLR',
+      title: 'Clear / Escape / Back',
+      category: 'KDU Navigation Key',
+      what: 'Backs out one menu level, cancels an unsaved edit, deletes the last entered digit, or drops an active ALE link. Pressing CLR repeatedly always returns safely to the Operational screen.',
+      hints: [
+        'Think of CLR as your "Back / Cancel" button—if you get lost in a submenu, press CLR until you see your main frequency display.',
+        'During frequency entry, CLR backspaces one digit (or cancels if empty).',
+        'If the keypad is locked, press 7 / OPT followed by CLR to unlock it.'
+      ],
+      relatedGuides: ['prog_freq', 'ale_call']
+    },
+    KEY_ENT: {
+      badge: 'ENT',
+      title: 'Enter / Confirm / Execute',
+      category: 'KDU Navigation Key',
+      what: 'Accepts the highlighted menu option, saves a programmed frequency or parameter, executes an ALE call, or triggers a test/fill action.',
+      hints: [
+        'Always press ENT after editing a frequency, power level, or modulation—pressing CLR before ENT discards your change!',
+        'In LD (Load) mode, pressing ENT prepares the radio to accept COMSEC keys from the connected SKL.',
+        'Inverted dark text on the LCD shows which item ENT will activate.'
+      ],
+      relatedGuides: ['prog_freq', 'ale_call', 'tune_ant']
+    },
+    KEY_PRE_UP: {
+      badge: 'PRE +',
+      title: 'Preset Channel Up',
+      category: 'KDU Channel Rocker',
+      what: 'Steps forward to the next programmed Net Preset (P01 → P02 → ... → P99). Inside Preset Programming, steps to the next preset slot to edit.',
+      hints: [
+        'The AN/PRC-160 stores 99 fully independent Net Presets—each holds its own frequency, modulation, bandwidth, power, mode, and crypto key.',
+        'Switching from an HF preset (e.g., 7.425 MHz) to another HF band automatically triggers coupler tuning on first TX if Coupler is set to AUTO.'
+      ],
+      relatedGuides: ['prog_freq', 'vhf_fm']
+    },
+    KEY_PRE_DN: {
+      badge: 'PRE −',
+      title: 'Preset Channel Down',
+      category: 'KDU Channel Rocker',
+      what: 'Steps backward to the previous programmed Net Preset (P02 → P01 → P99).',
+      hints: [
+        'Keep your primary Battalion HF net on P01 and Emergency Guard on an easy-to-reach adjacent preset.',
+        'Hold or tap rapidly to cycle across preset slots.'
+      ],
+      relatedGuides: ['prog_freq', 'vhf_fm']
+    },
+    KEY_VOL_UP: {
+      badge: 'VOL +',
+      title: 'Handset Audio Volume Up',
+      category: 'KDU Audio Rocker',
+      what: 'Increases audio output volume (Levels 0 to 9) to the J1 connected H-250/U tactical handset or headset.',
+      hints: [
+        'Keep volume around Level 5–6 for normal monitoring; higher levels help in noisy vehicle or helicopter environments.',
+        'If you hear nothing on a channel, check both VOL level and whether Squelch (4 / SQ) is muting weak signals.'
+      ],
+      relatedGuides: ['sq_vol']
+    },
+    KEY_VOL_DN: {
+      badge: 'VOL −',
+      title: 'Handset Audio Volume Down',
+      category: 'KDU Audio Rocker',
+      what: 'Decreases audio output volume (Levels 9 down to 0) to the handset/headset.',
+      hints: [
+        'Always lower volume before holding the handset close to your ear when switching off Squelch on a noisy HF band.',
+        'Level 0 mutes audio without turning off the radio receiver.'
+      ],
+      relatedGuides: ['sq_vol']
+    },
+    KEY_UP: {
+      badge: '▲ UP',
+      title: 'Navigate Up / Increment',
+      category: 'KDU 4-Way Navigation',
+      what: 'Moves the inverted selection cursor up in PGM, OPT, or CALL menus, or increments the currently selected parameter.',
+      hints: [
+        'Use ▲ and ▼ to scroll menu lists, then press ENT to select.',
+        'In Squelch adjustment, ▲ increases the squelch threshold to block more background noise.'
+      ],
+      relatedGuides: ['prog_freq', 'tune_ant']
+    },
+    KEY_DOWN: {
+      badge: '▼ DOWN',
+      title: 'Navigate Down / Decrement',
+      category: 'KDU 4-Way Navigation',
+      what: 'Moves the inverted selection cursor down in menus, or decrements the active value.',
+      hints: [
+        'Use ▼ inside 8 / PGM → NET PRESETS to step through Frequency, Modulation, Bandwidth, TX Power, Mode, and Crypto Key.'
+      ],
+      relatedGuides: ['prog_freq', 'change_mod']
+    },
+    KEY_LEFT: {
+      badge: '◄ LEFT',
+      title: 'Previous Option / Cursor Left',
+      category: 'KDU 4-Way Navigation',
+      what: 'Cycles backward through bracketed parameter choices (like < USB >, < 20W >, < TEK-01 >) or steps backward through preset numbers.',
+      hints: [
+        'Whenever you see < VALUE > brackets on the LCD, use ◄ and ► to toggle options quickly, then hit ENT to confirm.'
+      ],
+      relatedGuides: ['prog_freq', 'tx_power']
+    },
+    KEY_RIGHT: {
+      badge: '► RIGHT',
+      title: 'Next Option / Cursor Right',
+      category: 'KDU 4-Way Navigation',
+      what: 'Cycles forward through bracketed parameter choices (like < USB >, < 20W >, < TEK-01 >) or steps forward through preset numbers.',
+      hints: [
+        'Use ► inside Preset Edit to cycle through modulation modes, power settings, or COMSEC key slots.'
+      ],
+      relatedGuides: ['prog_freq', 'tx_power']
+    },
+    SW_OFF: {
+      badge: 'FUNC: OFF',
+      title: 'Power Off Position',
+      category: 'Rotary Function Switch',
+      what: 'Removes main battery power (BB-2590) from the RT-2060(C)/U transceiver. The internal 3.6V Hold-Up Battery (HUB) continues preserving COMSEC keys and programmed presets.',
+      hints: [
+        'Turn to OFF before swapping the BB-2590 lithium-ion battery or connecting/disconnecting antennas.',
+        'Do NOT turn to Z unless you intend to erase your encryption keys!'
+      ],
+      relatedGuides: ['switch_ct', 'load_comsec']
+    },
+    SW_PT: {
+      badge: 'FUNC: PT',
+      title: 'Plain Text (Unencrypted) Position',
+      category: 'Rotary Function Switch',
+      what: 'Powers ON the AN/PRC-160(V) in Plain Text (unencrypted) mode. Voice and data are transmitted in the clear—used for training, non-sensitive nets, or interoperating with unencrypted stations.',
+      hints: [
+        'Verify your switch is NOT in PT before passing sensitive tactical info—watch for "PT" vs "CT" on the top line of the LCD.',
+        'You can program presets and test antenna tuning in either PT or CT.'
+      ],
+      relatedGuides: ['prog_freq', 'switch_ct']
+    },
+    SW_CT: {
+      badge: 'FUNC: CT',
+      title: 'Cipher Text (Type-1 Encrypted) Position',
+      category: 'Rotary Function Switch',
+      what: 'Powers ON and engages the NSA-certified L3Harris Sierra™ II encryption engine (Type-1 Top Secret and below, AES-256, or Coalition Citadel) using the preset’s assigned COMSEC key.',
+      hints: [
+        'Requires valid COMSEC keys (TEK) loaded in memory; if the radio was zeroized, LCD will alert "NO CRYPTO KEY".',
+        'Both stations must share the exact same key (e.g., TEK-01) and crypto mode to decrypt voice/data.',
+        'CT mode works across FIX SSB, 2G/3G/4G ALE, HOP, WBHF, and VHF FM.'
+      ],
+      relatedGuides: ['switch_ct', 'load_comsec']
+    },
+    SW_LD: {
+      badge: 'FUNC: LD',
+      title: 'Load (COMSEC Key Fill) Position',
+      category: 'Rotary Function Switch',
+      what: 'Places the radio into cryptographic Load mode to receive Traffic Encryption Keys (TEK) and Key Encryption Keys (KEK) from an AN/PYQ-10 Simple Key Loader (SKL) via J3 DATA/FILL.',
+      hints: [
+        'Connect your SKL (click the "AN/PYQ-10 SKL Fill" button on the left panel) while in LD mode to push keys into the radio.',
+        'Once "FILL COMPLETE" displays, rotate the Function Switch to CT for encrypted operations.',
+        'Never transmit RF while in LD mode.'
+      ],
+      relatedGuides: ['load_comsec', 'switch_ct']
+    },
+    SW_Z: {
+      badge: 'FUNC: Z',
+      title: 'Zeroize (Emergency Key Wipe)',
+      category: 'Rotary Function Switch (Pull-to-Turn)',
+      what: 'Immediately erases all cryptographic keys (TEK/KEK) and sensitive COMSEC variables from the Sierra™ II crypto module.',
+      hints: [
+        'Physically guarded by a pull-to-turn mechanical collar to prevent accidental rotation during movement.',
+        'Use immediately if the radio is at risk of enemy capture or after completing an exercise requiring key sanitization.',
+        'After zeroizing, rotate back to LD to reload keys or PT for unencrypted operation.'
+      ],
+      relatedGuides: ['zeroize', 'load_comsec']
+    },
+    ROTARY_KNOB: {
+      badge: 'FUNC SWITCH',
+      title: '5-Position Master Function Switch',
+      category: 'Hardware Control',
+      what: 'Controls master power, encryption state (PT vs CT), cryptographic key loading (LD), and emergency zeroize (Z). Click any position label around the dial (OFF, PT, CT, LD, Z) to rotate directly.',
+      hints: [
+        'Normal mission flow: OFF → LD (fill keys via SKL) → CT (encrypted operations).',
+        'Use PT for clear voice checks or unencrypted coalition/civil nets.'
+      ],
+      relatedGuides: ['load_comsec', 'switch_ct', 'zeroize']
+    },
+    PTT: {
+      badge: 'H-250/U PTT',
+      title: 'Handset Push-To-Talk Transmit Trigger',
+      category: 'Tactical Handset Control',
+      what: 'Keys the RT-2060(C)/U transmitter (up to 20W PEP on HF, 10W on VHF FM). Hold down to transmit and release to listen.',
+      hints: [
+        'Cannot transmit while in 8 / PGM (offline), OFF, LD, or in CT mode without loaded COMSEC keys.',
+        'When transmitting on a newly tuned HF frequency with Coupler set to AUTO, the radio quickly matches the antenna first.',
+        'Watch the TX RF LED and SWR readout—keep SWR below 2.0:1 for maximum radiated range.'
+      ],
+      relatedGuides: ['tune_ant', 'tx_power', 'switch_ct']
+    },
+    SKL_FILL: {
+      badge: 'AN/PYQ-10 SKL',
+      title: 'Simple Key Loader (Simulated Fill Device)',
+      category: 'COMSEC Fill Peripheral',
+      what: 'Simulates attaching a U.S. Army AN/PYQ-10 Simple Key Loader to the J3 port to load DS-101/DS-102 Type-1 TEK, AES-256, and Citadel encryption keys into the AN/PRC-160.',
+      hints: [
+        'First turn the Function Switch to LD (Load), then click AN/PYQ-10 SKL Fill to transfer keys.',
+        'Loads TEK-01 (Type-1), TEK-02 (Type-1), TEK-03 (AES-256), TEK-04 (Citadel), and TEK-05 (ECCM HOP) keys.'
+      ],
+      relatedGuides: ['load_comsec', 'zeroize']
+    },
+    LCD_SCREEN: {
+      badge: 'KDU LCD',
+      title: 'Sunlit-Readable Dot-Matrix Display',
+      category: 'KDU Display',
+      what: 'Shows live operating mode, encryption state (PT/CT), GPS & battery voltage, active Net Preset, frequency (MHz), modulation/bandwidth, RF S-meter, SWR, and full programming menus.',
+      hints: [
+        'Press 1 / LT to cycle backlight brightness (NVG, MED, HIGH, OFF).',
+        'Inverted dark bars indicate the currently selected menu line or editable field.',
+        'Watch the top bar: "PT" means clear voice; "CT TEK-01" confirms active encryption.'
+      ],
+      relatedGuides: ['nvg_light', 'prog_freq']
+    },
+    PORT_ANT: {
+      badge: 'RF ANT (BNC)',
+      title: 'HF/VHF 50Ω Antenna Connector',
+      category: 'Front Panel Hardware Port',
+      what: 'Primary RF input/output (1.5–60 MHz, 50Ω unbalanced BNC with threaded collar). Connects OE-505 10-ft whip, RF-1941 dipole, AS-2259 NVIS antenna, or long-wire tactical antennas.',
+      hints: [
+        'HF NVIS (Near Vertical Incidence Skywave, 2–10 MHz) bounces signals nearly straight up off the ionosphere for 0–300 mile terrain-penetrating comms!',
+        'Always verify a snug antenna connection before keying PTT at 20W PEP.',
+        'Use 7 / OPT → ANTENNA TUNE whenever switching HF bands or deploying a wire antenna.'
+      ],
+      relatedGuides: ['tune_ant', 'vhf_fm']
+    },
+    PORT_GPS: {
+      badge: 'J2 GPS',
+      title: 'External SAASM / Commercial GPS Port',
+      category: 'Front Panel Hardware Port',
+      what: 'Connects an external RF-3070-AT242 SAASM anti-spoofing GPS antenna for precise MGRS position reporting and nanosecond Time-Of-Day (TOD) synchronization.',
+      hints: [
+        'Accurate GPS Time-Of-Day is critical for ECCM Frequency Hopping (HOP) and 3G/4G ALE synchronous nets.',
+        'Check satellite lock and MGRS coordinates anytime under 7 / OPT → GPS / TIME (TOD).'
+      ],
+      relatedGuides: ['gps_tod']
+    },
+    PORT_AUDIO: {
+      badge: 'J1 AUDIO',
+      title: '6-Pin U-229 Tactical Audio / Handset Port',
+      category: 'Front Panel Hardware Port',
+      what: 'Standard military 6-pin U-229 connector for the H-250/U handset, tactical headsets (Peltor/Ops-Core via PTT), or external speaker-mics.',
+      hints: [
+        'Align the red index dot on the H-250/U plug, push in firmly, and twist clockwise until it locks.',
+        'Adjust earpiece gain with VOL + / VOL − on the KDU.'
+      ],
+      relatedGuides: ['sq_vol']
+    },
+    PORT_DATA: {
+      badge: 'J3 DATA/USB',
+      title: 'Data, Ethernet, CPA & COMSEC Fill Port',
+      category: 'Front Panel Hardware Port',
+      what: 'Multi-purpose data connector supporting AN/PYQ-10 SKL key fills, USB/Ethernet wideband IP networking (up to 120 kbps), and Communications Planning Application (CPA) mission plan uploads.',
+      hints: [
+        'Used in LD mode to fill COMSEC keys via SKL.',
+        'Used with End User Devices (ATAK/EUD) for Wideband HF chat, imagery, and position location information (PLI).'
+      ],
+      relatedGuides: ['load_comsec', 'wbhf_data']
+    },
+    PORT_HUB: {
+      badge: 'HUB 3.6V',
+      title: 'Hold-Up Battery Compartment',
+      category: 'Front Panel Hardware Port',
+      what: 'Houses the 3.6V lithium Hold-Up Battery (AA-sized) that retains COMSEC keys, clock time, and mission presets when the main BB-2590 battery is removed.',
+      hints: [
+        'NEVER remove the HUB while the main BB-2590 battery is disconnected, or the radio will lose its COMSEC fill!',
+        'Check HUB voltage under 7 / OPT → BATT / RADIO INFO (healthy is ≥ 3.3V).'
+      ],
+      relatedGuides: ['bit_test', 'load_comsec']
+    }
+  };
+
+  // =========================================================================
+  // 3. SEARCHABLE INTERACTIVE GUIDED PROCEDURES (14 Realistic Army Tasks)
+  // =========================================================================
+  const GUIDED_PROCEDURES = [
+    {
+      id: 'prog_freq',
+      title: 'Program a New HF Frequency on a Preset',
+      shortTitle: 'Program HF Frequency',
+      category: 'Programming',
+      keywords: ['program', 'frequency', 'freq', 'channel', 'preset', 'mhz', 'pgm', 'hf', 'edit', 'change frequency', 'set frequency', 'new channel'],
+      summary: 'Enter PGM mode, open Net Presets, enter a new HF frequency (e.g., 06.8500 MHz), and save it.',
+      steps: [
+        { target: 'KEY_8', actionLabel: 'PRESS: 8 / PGM', instruction: 'Press [8 / PGM] to enter Radio Program Mode.', reason: 'The radio goes offline and displays the main Programming Menu on the KDU LCD.' },
+        { target: 'KEY_ENT', actionLabel: 'PRESS: ENT', instruction: 'With "1. NET PRESETS" highlighted, press [ENT].', reason: 'Opens the 99-channel Net Preset editor.' },
+        { target: 'KEY_ENT', actionLabel: 'PRESS: ENT', instruction: 'Press [ENT] to edit the currently selected Preset (or tap ◄/► first to pick another preset).', reason: 'Enters the parameter list for that preset (Frequency, Modulation, Bandwidth, Power, Mode, Crypto).' },
+        { target: 'KEY_ENT', actionLabel: 'PRESS: ENT', instruction: 'With "FREQUENCY" highlighted, press [ENT] to open numeric digit entry.', reason: 'Activates the frequency entry cursor (XX.XXXX MHz).' },
+        { target: 'KEY_0', actionLabel: 'TYPE DIGITS (e.g. 0-6-8-5-0-0)', instruction: 'Type a 6-digit frequency starting with [0] (e.g., 0 → 6 → 8 → 5 → 0 → 0 for 06.8500 MHz), then move to next step.', reason: 'Valid HF/VHF range is 01.5000 to 59.9999 MHz. Frequencies under 10 MHz require a leading 0.' , acceptAnyDigit: true },
+        { target: 'KEY_ENT', actionLabel: 'PRESS: ENT', instruction: 'Press [ENT] to store the new frequency into preset memory.', reason: 'Validates the frequency band (HF or VHF) and saves it to the preset.' },
+        { target: 'KEY_CLR', actionLabel: 'PRESS: CLR (until Operational)', instruction: 'Press [CLR] to exit Program Mode and return to the live Operational screen.', reason: 'Brings the transceiver back online on your newly programmed frequency!' }
+      ]
+    },
+    {
+      id: 'load_comsec',
+      title: 'Load COMSEC Encryption Keys (SKL Fill)',
+      shortTitle: 'Load COMSEC Keys',
+      category: 'COMSEC / Security',
+      keywords: ['load', 'comsec', 'keys', 'skl', 'fill', 'tek', 'kek', 'ld', 'crypto', 'encryption', 'pyq-10', 'sierra'],
+      summary: 'Rotate Function Switch to LD, push Type-1/AES/Citadel keys from the AN/PYQ-10 SKL, then switch to CT.',
+      steps: [
+        { target: 'SW_LD', actionLabel: 'ROTATE TO: LD', instruction: 'Click [LD] on the Function Switch to enter cryptographic Load Mode.', reason: 'Places the Sierra™ II crypto processor into key-fill receive mode via J3 DATA.' },
+        { target: 'SKL_FILL', actionLabel: 'CLICK: AN/PYQ-10 SKL Fill', instruction: 'Click the [AN/PYQ-10 SKL Fill] button on the left peripheral bay (or press ENT).', reason: 'Transfers TEK-01 through TEK-05 (Type-1, AES-256, Citadel, HOP) into volatile crypto memory.' },
+        { target: 'SW_CT', actionLabel: 'ROTATE TO: CT', instruction: 'Rotate the Function Switch to [CT] (Cipher Text) to verify encrypted readiness.', reason: 'Confirms "CT TEK-01" on the LCD and lights the green COMSEC LED for secure voice/data.' }
+      ]
+    },
+    {
+      id: 'switch_ct',
+      title: 'Switch Between Plain Text (PT) and Encrypted (CT)',
+      shortTitle: 'Switch PT / CT Crypto',
+      category: 'COMSEC / Security',
+      keywords: ['encrypt', 'cipher', 'ct', 'pt', 'plain', 'secure', 'crypto', 'comsec', 'type 1', 'talk secure'],
+      summary: 'Engage Cipher Text encryption on the rotary Function Switch and verify key status before keying PTT.',
+      steps: [
+        { target: 'SW_CT', actionLabel: 'ROTATE TO: CT', instruction: 'Click [CT] on the Function Switch to engage Cipher Text encryption.', reason: 'Activates the Sierra™ II encryption engine. The LCD top bar changes from PT to CT TEK-XX.' },
+        { target: 'KEY_8', actionLabel: 'PRESS: 8 / PGM', instruction: 'Optional verification: Press [8 / PGM] to inspect your loaded COMSEC keys.', reason: 'Opens Program Mode where you can verify which TEK is loaded.' },
+        { target: 'KEY_DOWN', actionLabel: 'PRESS: ▼', instruction: 'Press [▼] to highlight "2. COMSEC / KEYS".', reason: 'Selects the cryptographic inventory screen.' },
+        { target: 'KEY_ENT', actionLabel: 'PRESS: ENT', instruction: 'Press [ENT] to view loaded TEK/KEK key status.', reason: 'Confirms Type-1 / AES-256 keys are LOADED and active.' },
+        { target: 'KEY_CLR', actionLabel: 'PRESS: CLR', instruction: 'Press [CLR] twice to return to the live Operational screen ready to transmit securely.', reason: 'Returns online in CT mode.' }
+      ]
+    },
+    {
+      id: 'ale_call',
+      title: 'Establish a 4G / 3G / 2G ALE Link Call',
+      shortTitle: 'Make an ALE Call',
+      category: 'HF Operations',
+      keywords: ['ale', 'call', 'link', '4g', '3g', '2g', 'toc', 'station', 'lqa', 'automatic link', 'connect', 'net'],
+      summary: 'Switch to 4G-ALE mode, select a distant station (e.g., TOC6), and establish an automated HF link.',
+      steps: [
+        { target: 'KEY_3', actionLabel: 'PRESS: 3 / MODE', instruction: 'Press [3 / MODE] until 4G-ALE (or 2G-ALE / 3G-ALE) is selected.', reason: 'Automatic Link Establishment lets the radio evaluate ionospheric propagation automatically.' },
+        { target: 'KEY_2', actionLabel: 'PRESS: 2 / CALL', instruction: 'Press [2 / CALL] to open the ALE Station Call directory.', reason: 'Displays your pre-programmed tactical station addresses (TOC6, ALPHA2, MEDEVAC, FIRES1).' },
+        { target: 'KEY_DOWN', actionLabel: 'PRESS: ▼ (Optional)', instruction: 'Use [▼] or [▲] to pick a target station (e.g., ALPHA2 or TOC6).', reason: 'Highlights the distant callsign you want to link with.' },
+        { target: 'KEY_ENT', actionLabel: 'PRESS: ENT', instruction: 'Press [ENT] to transmit the ALE link handshake.', reason: 'The radio sends an FSK calling burst, measures Link Quality Analysis (LQA), and displays LINKED.' },
+        { target: 'PTT', actionLabel: 'HOLD: H-250/U PTT', instruction: 'Press and hold [H-250/U PTT] to transmit voice over the established HF link (or press CLR to drop link).', reason: 'Sends your traffic over the verified high-LQA channel.' }
+      ]
+    },
+    {
+      id: 'tune_ant',
+      title: 'Tune the Internal HF Antenna Coupler',
+      shortTitle: 'Tune Antenna Coupler',
+      category: 'HF Operations',
+      keywords: ['tune', 'antenna', 'coupler', 'swr', 'match', 'whip', 'nvis', 'dipole', 'bnc', 'rf'],
+      summary: 'Run an automatic antenna impedance match through the Options menu to minimize SWR before transmitting.',
+      steps: [
+        { target: 'KEY_7', actionLabel: 'PRESS: 7 / OPT', instruction: 'Press [7 / OPT] to open the live Options menu.', reason: 'Accesses operational utilities without going offline.' },
+        { target: 'KEY_ENT', actionLabel: 'PRESS: ENT', instruction: 'With "1. ANTENNA TUNE" highlighted, press [ENT].', reason: 'Starts the internal automatic antenna coupler matching cycle—you will hear rapid relay clicks.' },
+        { target: 'KEY_CLR', actionLabel: 'PRESS: CLR', instruction: 'Once "TUNE COMPLETE" and SWR appear, press [CLR] to return to the Operational screen.', reason: 'Your HF antenna is now impedance-matched (low SWR) for full 20W PEP radiation.' }
+      ]
+    },
+    {
+      id: 'tx_power',
+      title: 'Change Transmit Power (1W / 5W / 20W)',
+      shortTitle: 'Change TX Power',
+      category: 'HF Operations',
+      keywords: ['power', 'watts', '20w', '5w', '1w', '10w', 'tx', 'low', 'high', 'battery', 'lpi', 'output'],
+      summary: 'Quickly adjust transmitter RF output power using the Options menu for battery savings or long-haul punch.',
+      steps: [
+        { target: 'KEY_7', actionLabel: 'PRESS: 7 / OPT', instruction: 'Press [7 / OPT] to open the Options menu.', reason: 'Allows changing TX power on the fly without taking the radio offline.' },
+        { target: 'KEY_DOWN', actionLabel: 'PRESS: ▼ (3 times)', instruction: 'Press [▼] until "4. TX POWER" is highlighted.', reason: 'Navigates to the quick TX Power selector.' },
+        { target: 'KEY_ENT', actionLabel: 'PRESS: ENT', instruction: 'Press [ENT] to cycle between 1W (LOW), 5W (MED), and 20W (HIGH) [10W max on VHF].', reason: 'Use minimum power required for comms (LPI/battery life); use 20W PEP for difficult HF skywave paths.' },
+        { target: 'KEY_CLR', actionLabel: 'PRESS: CLR', instruction: 'Press [CLR] to exit Options and confirm the updated wattage on the LCD.', reason: 'Returns to the main screen with your new TX power active.' }
+      ]
+    },
+    {
+      id: 'vhf_fm',
+      title: 'Operate on a VHF FM Tactical Net (30–60 MHz)',
+      shortTitle: 'VHF FM Tactical Net',
+      category: 'VHF / Modulation',
+      keywords: ['vhf', 'fm', '30', '60', 'line of sight', 'los', 'sincgars', 'platoon', 'modulation'],
+      summary: 'Switch to a VHF frequency (30–60 MHz), set modulation to FM, and verify 10W VHF transmit power.',
+      steps: [
+        { target: 'KEY_PRE_UP', actionLabel: 'PRESS: PRE +', instruction: 'Tap [PRE +] until you reach P05 (PLT-VHF-FM • 38.9000 MHz), or program any 30–60 MHz freq in 8/PGM.', reason: 'Preset P05 is pre-configured for VHF tactical Line-Of-Sight (LOS) FM operations.' },
+        { target: 'KEY_9', actionLabel: 'PRESS: 9 / MOD', instruction: 'Verify or press [9 / MOD] to ensure Modulation is set to FM.', reason: 'VHF tactical voice nets (30–60 MHz) use F3E FM modulation instead of HF USB.' },
+        { target: 'PTT', actionLabel: 'HOLD: H-250/U PTT', instruction: 'Hold [H-250/U PTT] to perform a VHF radio check (10W FM max).', reason: 'Notice the radio automatically caps VHF transmit power at 10W FM per AN/PRC-160 specifications.' }
+      ]
+    },
+    {
+      id: 'wbhf_data',
+      title: 'Enable Wideband HF High-Speed Data (Up to 120 kbps)',
+      shortTitle: 'Wideband HF 120kbps',
+      category: 'Wideband Data',
+      keywords: ['wideband', 'wbhf', 'data', '120', '120kbps', '24khz', '24k', 'bandwidth', 'modem', 'high speed', 'isr', 'ip'],
+      summary: 'Select WBHF waveform mode and widen channel bandwidth to 24 kHz for 120 kbps MIL-STD-188-110D data.',
+      steps: [
+        { target: 'KEY_3', actionLabel: 'PRESS: 3 / MODE', instruction: 'Press [3 / MODE] to cycle until WBHF (Wideband HF) is active.', reason: 'Activates the Falcon III wideband HF data engine.' },
+        { target: 'KEY_6', actionLabel: 'PRESS: 6 / DATA', instruction: 'Press [6 / DATA] to cycle bandwidths (3K → 6K → 12K → 24K / 120 kbps).', reason: 'Widening to 24 kHz achieves up to 10× the throughput of legacy AN/PRC-150 narrowband radios.' },
+        { target: 'KEY_7', actionLabel: 'PRESS: 7 / OPT', instruction: 'Press [7 / OPT] and run Antenna Tune (ENT) to verify broadband SWR match.', reason: 'Wideband HF waveforms benefit from a clean low-SWR antenna match across the 24 kHz passband.' }
+      ]
+    },
+    {
+      id: 'change_mod',
+      title: 'Change Modulation / Sideband (USB, LSB, AME, CW, FM)',
+      shortTitle: 'Change Modulation',
+      category: 'VHF / Modulation',
+      keywords: ['modulation', 'mod', 'usb', 'lsb', 'ssb', 'ame', 'am', 'cw', 'morse', 'fm', 'sideband'],
+      summary: 'Quickly switch emission modulation directly from the Operational screen using the 9 / MOD hotkey.',
+      steps: [
+        { target: 'KEY_9', actionLabel: 'PRESS: 9 / MOD', instruction: 'Press [9 / MOD] on the KDU keypad to cycle emission modulation.', reason: 'Steps through USB (standard military HF), LSB, AME, CW, and FM without entering PGM.' },
+        { target: 'KEY_9', actionLabel: 'PRESS: 9 / MOD again', instruction: 'Keep tapping [9 / MOD] until your desired sideband (typically USB for HF) displays on the LCD.', reason: 'Changes take effect immediately on the active channel.' }
+      ]
+    },
+    {
+      id: 'bit_test',
+      title: 'Run Built-In Self-Test (BIT) Diagnostics',
+      shortTitle: 'Run Self-Test (BIT)',
+      category: 'Maintenance & PMCS',
+      keywords: ['bit', 'test', 'self test', 'diagnostic', 'pmcs', 'check', 'troubleshoot', 'health', 'battery', 'fault'],
+      summary: 'Verify RT-2060 CPU, Sierra II Crypto, Wideband DSP, RF PA, Antenna Coupler, and SAASM GPS health.',
+      steps: [
+        { target: 'KEY_0', actionLabel: 'PRESS: 0 / BIT', instruction: 'Press [0 / BIT] from the Operational screen (or open 7 / OPT → 2. SELF TEST).', reason: 'Triggers the full hardware/software Built-In Test sequence.' },
+        { target: 'KEY_CLR', actionLabel: 'PRESS: CLR', instruction: 'Review the subsystem PASS results, then press [CLR] to return to normal operations.', reason: 'Confirms radio readiness before deployment.' }
+      ]
+    },
+    {
+      id: 'gps_tod',
+      title: 'Check SAASM GPS Position & Sync Time-of-Day (TOD)',
+      shortTitle: 'GPS & Sync Time (TOD)',
+      category: 'GPS & Timing',
+      keywords: ['gps', 'time', 'tod', 'sync', 'mgrs', 'grid', 'coordinates', 'clock', 'saasm', 'utc', 'hop'],
+      summary: 'Inspect SAASM GPS satellite lock, read your 10-digit MGRS grid, and synchronize UTC Time-Of-Day for HOP/ALE.',
+      steps: [
+        { target: 'KEY_7', actionLabel: 'PRESS: 7 / OPT', instruction: 'Press [7 / OPT] to open the Options menu.', reason: 'GPS and TOD utilities live inside the Options menu.' },
+        { target: 'KEY_DOWN', actionLabel: 'PRESS: ▼ (2 times)', instruction: 'Press [▼] twice to highlight "3. GPS / TIME (TOD)".', reason: 'Selects the embedded SAASM GPS receiver screen.' },
+        { target: 'KEY_ENT', actionLabel: 'PRESS: ENT', instruction: 'Press [ENT] to view MGRS coordinates and UTC clock.', reason: 'Shows 3D fix, satellites tracked, and MGRS grid.' },
+        { target: 'KEY_ENT', actionLabel: 'PRESS: ENT (Sync TOD)', instruction: 'Press [ENT] again to force a GPS Time-Of-Day synchronization, then [CLR] to exit.', reason: 'Locks system clock to GPS UTC for ECCM frequency hopping and 3G/4G ALE.' }
+      ]
+    },
+    {
+      id: 'sq_vol',
+      title: 'Adjust Squelch & Handset Volume',
+      shortTitle: 'Squelch & Volume',
+      category: 'Audio Controls',
+      keywords: ['squelch', 'sq', 'static', 'noise', 'hiss', 'volume', 'vol', 'audio', 'loud', 'quiet', 'handset'],
+      summary: 'Silence HF atmospheric static with active squelch and set comfortable handset volume.',
+      steps: [
+        { target: 'KEY_4', actionLabel: 'PRESS: 4 / SQ', instruction: 'Press [4 / SQ] to toggle Squelch ON/OFF and view the threshold level.', reason: 'Turning Squelch ON silences constant HF atmospheric hiss when nobody is transmitting.' },
+        { target: 'KEY_VOL_UP', actionLabel: 'PRESS: VOL + / VOL −', instruction: 'Press [VOL +] or [VOL −] to adjust H-250 handset audio level (0–9).', reason: 'The LCD shows a live audio gain bar so you can dial in comfortable volume.' }
+      ]
+    },
+    {
+      id: 'nvg_light',
+      title: 'Switch Display to Night Vision (NVG) / Backlight',
+      shortTitle: 'NVG / Display Backlight',
+      category: 'Display & Night Ops',
+      keywords: ['nvg', 'night', 'light', 'backlight', 'dim', 'brightness', 'screen', 'lt', 'dark', 'glow'],
+      summary: 'Cycle KDU backlight brightness to NVG-compatible low green or OFF for light discipline.',
+      steps: [
+        { target: 'KEY_1', actionLabel: 'PRESS: 1 / LT', instruction: 'Press [1 / LT] to cycle the LCD backlight (MED → HIGH → OFF → NVG).', reason: 'Each press steps through brightness levels without interrupting comms.' },
+        { target: 'KEY_1', actionLabel: 'PRESS: 1 / LT until NVG', instruction: 'Tap [1 / LT] until the top-right KDU indicator shows "BL: NVG".', reason: 'NVG mode uses low-luminance deep green emission safe for AN/PVS-14 / ENVG night vision goggles.' }
+      ]
+    },
+    {
+      id: 'zeroize',
+      title: 'Emergency Zeroize (Erase All COMSEC Keys)',
+      shortTitle: 'Emergency Zeroize',
+      category: 'COMSEC / Security',
+      keywords: ['zeroize', 'zero', 'wipe', 'erase', 'delete', 'emergency', 'capture', 'clear keys', 'z'],
+      summary: 'Immediately sanitize all cryptographic keys using the Rotary Switch Z position or the 5 / ZERO key.',
+      steps: [
+        { target: 'SW_Z', actionLabel: 'ROTATE TO: Z (Pull-to-Turn)', instruction: 'Click [Z] on the Function Switch (or press 5 / ZERO on the keypad).', reason: 'Triggers the pull-to-turn safety confirmation to wipe the Sierra™ II crypto engine.' },
+        { target: 'SW_LD', actionLabel: 'AFTER WIPE: Rotate to LD or OFF', instruction: 'After confirming Zeroize, verify "ZEROIZED" on the LCD, then rotate to [LD] to reload keys or [OFF].', reason: 'Radio cannot transmit in CT mode until keys are reloaded via AN/PYQ-10 SKL.' }
+      ]
+    }
+  ];
+
+  // =========================================================================
+  // 4. RADIO STATE & INITIAL REALISTIC ARMY TACTICAL PRESETS
+  // =========================================================================
+  const TACTICAL_NET_NAMES = [
+    'BN-HF-PRI', 'CO-NVIS-DAY', 'BDE-ALE-NET', 'WBHF-DATA',
+    'PLT-VHF-FM', 'ECCM-HOP', 'EMERG-GUARD', 'RECON-1',
+    'FIRES-HF', 'MEDEVAC-HF', 'TOC-MAIN', 'SPARE-NET'
+  ];
+
+  const ALE_STATIONS = [
+    { callsign: 'TOC6', role: 'Battalion TOC', baseLqa: 29 },
+    { callsign: 'ALPHA2', role: 'Alpha Co CP', baseLqa: 25 },
+    { callsign: 'MEDEVAC', role: 'Dustoff / Role 2', baseLqa: 27 },
+    { callsign: 'FIRES1', role: 'Fires Direction', baseLqa: 24 },
+    { callsign: 'NET-ALL', role: 'All-Call Net', baseLqa: 22 }
+  ];
+
+  const MODES = ['FIX', '2G-ALE', '3G-ALE', '4G-ALE', 'HOP', 'WBHF'];
+  const MODULATIONS = ['USB', 'LSB', 'AME', 'CW', 'FM'];
+  const BANDWIDTHS = [
+    { label: '3K', rate: 'VOICE / 9.6k' },
+    { label: '6K', rate: 'WBHF 24 kbps' },
+    { label: '12K', rate: 'WBHF 64 kbps' },
+    { label: '24K', rate: 'WBHF 120 kbps' }
+  ];
+  const CRYPTO_KEYS = [
+    { id: 'NONE', label: 'NONE (PT)', algo: 'PLAIN' },
+    { id: 'TEK-01', label: 'TEK-01 (TYPE1)', algo: 'SIERRA II' },
+    { id: 'TEK-02', label: 'TEK-02 (TYPE1)', algo: 'SIERRA II' },
+    { id: 'TEK-03', label: 'TEK-03 (AES256)', algo: 'AES-256' },
+    { id: 'TEK-04', label: 'TEK-04 (CITADEL)', algo: 'CITADEL' },
+    { id: 'TEK-05', label: 'TEK-05 (HOPKEY)', algo: 'ECCM-T1' }
+  ];
+
+  function createInitialPresets() {
+    const base = [
+      { id: 1, name: 'BN-HF-PRI',   freq: 7.4250,  mode: 'FIX',    mod: 'USB', bwIdx: 0, power: 20, keyId: 'TEK-01' },
+      { id: 2, name: 'CO-NVIS-DAY', freq: 5.3570,  mode: 'FIX',    mod: 'USB', bwIdx: 0, power: 20, keyId: 'TEK-01' },
+      { id: 3, name: 'BDE-ALE-NET', freq: 11.1750, mode: '4G-ALE', mod: 'USB', bwIdx: 1, power: 20, keyId: 'TEK-02' },
+      { id: 4, name: 'WBHF-DATA',   freq: 14.2300, mode: 'WBHF',   mod: 'USB', bwIdx: 3, power: 20, keyId: 'TEK-03' },
+      { id: 5, name: 'PLT-VHF-FM',  freq: 38.9000, mode: 'FIX',    mod: 'FM',  bwIdx: 0, power: 10, keyId: 'TEK-01' },
+      { id: 6, name: 'ECCM-HOP',    freq: 8.9920,  mode: 'HOP',    mod: 'USB', bwIdx: 0, power: 20, keyId: 'TEK-05' },
+      { id: 7, name: 'EMERG-GUARD', freq: 4.7240,  mode: 'FIX',    mod: 'USB', bwIdx: 0, power: 20, keyId: 'NONE'   },
+      { id: 8, name: 'COALITION',   freq: 10.1200, mode: '2G-ALE', mod: 'USB', bwIdx: 0, power: 5,  keyId: 'TEK-04' }
+    ];
+    return base;
+  }
+
+  const radioState = {
+    funcSwitch: 'PT',      // OFF, PT, CT, LD, Z
+    booting: false,
+    presets: createInitialPresets(),
+    activePresetIdx: 0,
+    volume: 6,             // 0..9
+    squelchOn: true,
+    squelchLevel: 4,       // 1..9
+    backlight: 'MED',      // OFF, NVG, MED, HIGH
+    keypadLocked: false,
+    unlockArmed: false,
+    keysLoaded: true,
+    loadedKeyIds: ['TEK-01', 'TEK-02', 'TEK-03', 'TEK-04', 'TEK-05'],
+    couplerAuto: true,
+    swr: 1.2,
+    tuning: false,
+    bitRunning: false,
+    bitResults: null,
+    txActive: false,
+    ownCallsign: 'BRAVO1',
+    aleLinkedStation: null,
+    aleLqa: 0,
+    aleCalling: false,
+    gpsSynced: true,
+    keyBeeps: true,
+    batteryVolts: 28.4,
+    batteryPct: 88,
+    hubVolts: 3.62,
+    sMeter: 4,
+
+    // Menu / Screen State Machine
+    // OPER | PGM_MAIN | PGM_PRESET_PICK | PGM_PRESET_EDIT | PGM_FREQ_EDIT | PGM_COMSEC | PGM_ALE | PGM_CONFIG
+    // OPT_MAIN | OPT_TUNE | OPT_BIT | OPT_GPS | OPT_BATT | CALL_MENU | ZERO_MENU | LD_SCREEN | FLASH_MSG
+    screen: 'OPER',
+    menuCursor: 0,
+    editPresetIdx: 0,
+    freqBuffer: '',
+    flashMsg: null,
+    flashTimer: null,
+    returnScreen: 'OPER',
+
+    // UI Helper States
+    inspectOnly: false,
+    lastInspectedControl: 'KEY_8',
+    activeGuideId: null,
+    activeGuideStep: 0,
+    guideCompleted: false
+  };
+
+  function currentPreset() {
+    return radioState.presets[radioState.activePresetIdx];
+  }
+
+  function formatFreq(mhz) {
+    return mhz.toFixed(4).padStart(7, '0');
+  }
+
+  function getUtcClock() {
+    const d = new Date();
+    return d.toISOString().substring(11, 19) + 'Z';
+  }
+
+  function clampPowerForFreq(freq, power) {
+    if (freq >= 30.0) return Math.min(power, 10);
+    return power;
+  }
+
+  function showFlash(line1, line2 = '', durationMs = 1500, nextScreen = null) {
+    if (radioState.flashTimer) clearTimeout(radioState.flashTimer);
+    if (radioState.screen !== 'FLASH_MSG') {
+      radioState.returnScreen = nextScreen || radioState.screen;
+    } else if (nextScreen) {
+      radioState.returnScreen = nextScreen;
+    }
+    radioState.flashMsg = { line1, line2 };
+    radioState.screen = 'FLASH_MSG';
+    renderAll();
+    radioState.flashTimer = setTimeout(() => {
+      radioState.screen = radioState.returnScreen;
+      radioState.flashMsg = null;
+      renderAll();
+    }, durationMs);
+  }
+
+  // =========================================================================
+  // 5. RADIO OPERATION ENGINE (Handles every button & rotary switch action)
+  // =========================================================================
+  function isPoweredOn() {
+    return radioState.funcSwitch !== 'OFF' && radioState.funcSwitch !== 'Z';
+  }
+
+  function setFunctionSwitch(pos, skipZeroizeConfirm = false) {
+    if (pos === 'Z' && !skipZeroizeConfirm) {
+      document.getElementById('zeroizeModal').classList.remove('hidden');
+      return;
+    }
+
+    if (radioState.flashTimer) {
+      clearTimeout(radioState.flashTimer);
+      radioState.flashTimer = null;
+      radioState.flashMsg = null;
+    }
+    if (radioState.sklTimer) {
+      clearTimeout(radioState.sklTimer);
+      radioState.sklTimer = null;
+    }
+
+    const prev = radioState.funcSwitch;
+    radioState.funcSwitch = pos;
+    radioState.txActive = false;
+    radioState.aleCalling = false;
+    AudioEngine.rotaryClick();
+
+    if (pos === 'OFF') {
+      radioState.booting = false;
+      radioState.screen = 'OPER';
+      radioState.returnScreen = 'OPER';
+      radioState.aleLinkedStation = null;
+    } else if (pos === 'Z') {
+      radioState.keysLoaded = false;
+      radioState.loadedKeyIds = [];
+      radioState.aleLinkedStation = null;
+      AudioEngine.errorBeep();
+      showFlash('*** ZEROIZING ***', 'ALL COMSEC KEYS WIPED', 2200, 'OPER');
+    } else if (pos === 'LD') {
+      radioState.booting = false;
+      radioState.screen = 'LD_SCREEN';
+      radioState.returnScreen = 'LD_SCREEN';
+      AudioEngine.beep(1600, 0.05);
+    } else if (pos === 'PT' || pos === 'CT') {
+      radioState.returnScreen = 'OPER';
+      if (prev === 'OFF' || prev === 'Z') {
+        radioState.booting = true;
+        radioState.screen = 'OPER';
+        renderAll();
+        AudioEngine.confirmBeep();
+        setTimeout(() => {
+          if (radioState.funcSwitch === 'PT' || radioState.funcSwitch === 'CT') {
+            radioState.booting = false;
+            if (radioState.funcSwitch === 'CT' && !radioState.keysLoaded) {
+              AudioEngine.errorBeep();
+              showFlash('NO CRYPTO KEYS!', 'TURN TO LD & FILL SKL', 2000, 'OPER');
+            } else {
+              renderAll();
+            }
+          }
+        }, 950);
+      } else {
+        radioState.screen = 'OPER';
+        if (pos === 'CT' && !radioState.keysLoaded) {
+          AudioEngine.errorBeep();
+          showFlash('NO CRYPTO KEYS!', 'TURN TO LD & FILL SKL', 1800, 'OPER');
+        } else {
+          AudioEngine.confirmBeep();
+        }
+      }
+    }
+    AudioEngine.updateNoiseFloor(radioState);
+    renderAll();
+  }
+
+  function triggerSklFill() {
+    if (radioState.funcSwitch !== 'LD') {
+      AudioEngine.errorBeep();
+      if (isPoweredOn()) {
+        showFlash('SKL FILL BLOCKED', 'ROTATE SWITCH TO LD', 1700);
+      }
+      return;
+    }
+    if (radioState.sklTimer) clearTimeout(radioState.sklTimer);
+    AudioEngine.confirmBeep();
+    showFlash('FILLING VIA SKL...', 'DS-101 SIERRA II TEK01-05', 1100, 'LD_SCREEN');
+    radioState.sklTimer = setTimeout(() => {
+      radioState.sklTimer = null;
+      radioState.keysLoaded = true;
+      radioState.loadedKeyIds = ['TEK-01', 'TEK-02', 'TEK-03', 'TEK-04', 'TEK-05'];
+      AudioEngine.confirmBeep();
+      if (radioState.funcSwitch === 'LD') {
+        showFlash('FILL COMPLETE!', '5 TEK KEYS LOADED OK', 1500, 'LD_SCREEN');
+      } else {
+        renderAll();
+      }
+    }, 1100);
+  }
+
+  function startAntennaTune() {
+    if (!isPoweredOn()) return;
+    radioState.tuning = true;
+    radioState.screen = 'OPT_TUNE';
+    renderAll();
+    AudioEngine.relayClicks(6);
+    setTimeout(() => {
+      radioState.tuning = false;
+      const freq = currentPreset().freq;
+      radioState.swr = Number((1.1 + ((freq * 7) % 4) * 0.1).toFixed(1));
+      AudioEngine.confirmBeep();
+      renderAll();
+    }, 1150);
+  }
+
+  function startBitTest() {
+    if (!isPoweredOn()) return;
+    radioState.bitRunning = true;
+    radioState.bitResults = null;
+    radioState.screen = 'OPT_BIT';
+    renderAll();
+    AudioEngine.beep(1900, 0.05);
+    setTimeout(() => {
+      radioState.bitRunning = false;
+      radioState.bitResults = [
+        { name: 'RT-2060 CPU/DSP', ok: true },
+        { name: 'SIERRA II CRYPTO', ok: radioState.keysLoaded, note: radioState.keysLoaded ? 'PASS' : 'NO KEY' },
+        { name: '20W RF PA / CPLR', ok: true },
+        { name: 'SAASM GPS / HUB', ok: true }
+      ];
+      AudioEngine.confirmBeep();
+      renderAll();
+    }, 1100);
+  }
+
+  function startAleCall(station) {
+    radioState.aleCalling = true;
+    radioState.screen = 'OPER';
+    renderAll();
+    AudioEngine.aleHandshake();
+    setTimeout(() => {
+      radioState.aleCalling = false;
+      radioState.aleLinkedStation = station.callsign;
+      radioState.aleLqa = Math.min(31, station.baseLqa + Math.floor(Math.random() * 3));
+      AudioEngine.confirmBeep();
+      renderAll();
+    }, 1200);
+  }
+
+  function handleKeyPress(controlId) {
+    // Update Tips Inspector on EVERY click regardless of power/mode
+    inspectControl(controlId);
+
+    // If user is in "Inspect Tips Only" mode, don't execute radio actions
+    if (radioState.inspectOnly) {
+      checkGuideProgress(controlId);
+      return;
+    }
+
+    // Visual key press pulse
+    const btnEl = document.querySelector(`[data-control="${controlId}"]`);
+    if (btnEl && btnEl.classList.contains('kdu-key')) {
+      btnEl.classList.add('key-pressed');
+      setTimeout(() => btnEl.classList.remove('key-pressed'), 110);
+    }
+
+    // Hardware ports just show tips
+    if (controlId.startsWith('PORT_') || controlId === 'LCD_SCREEN') {
+      checkGuideProgress(controlId);
+      return;
+    }
+
+    // Rotary Switch positions
+    if (controlId === 'SW_OFF') { setFunctionSwitch('OFF'); checkGuideProgress(controlId); return; }
+    if (controlId === 'SW_PT')  { setFunctionSwitch('PT');  checkGuideProgress(controlId); return; }
+    if (controlId === 'SW_CT')  { setFunctionSwitch('CT');  checkGuideProgress(controlId); return; }
+    if (controlId === 'SW_LD')  { setFunctionSwitch('LD');  checkGuideProgress(controlId); return; }
+    if (controlId === 'SW_Z')   { setFunctionSwitch('Z');   checkGuideProgress(controlId); return; }
+    if (controlId === 'ROTARY_KNOB') {
+      const order = ['OFF', 'PT', 'CT', 'LD'];
+      const idx = order.indexOf(radioState.funcSwitch);
+      const next = order[(idx + 1) % order.length];
+      setFunctionSwitch(next);
+      checkGuideProgress(controlId);
+      return;
+    }
+
+    if (controlId === 'SKL_FILL') {
+      triggerSklFill();
+      checkGuideProgress(controlId);
+      return;
+    }
+
+    if (controlId === 'PTT') {
+      togglePttMomentary();
+      checkGuideProgress(controlId);
+      return;
+    }
+
+    // Check Radio Power
+    if (!isPoweredOn() || radioState.booting) {
+      AudioEngine.rotaryClick();
+      renderAll();
+      return;
+    }
+
+    // Keypad Lock Check
+    if (radioState.keypadLocked) {
+      if (controlId === 'KEY_7') {
+        radioState.unlockArmed = true;
+        AudioEngine.beep(1500, 0.03);
+        showFlash('PRESS CLR NOW', 'TO UNLOCK KEYPAD', 1800, 'OPER');
+        return;
+      }
+      if (controlId === 'KEY_CLR' && radioState.unlockArmed) {
+        radioState.keypadLocked = false;
+        radioState.unlockArmed = false;
+        AudioEngine.confirmBeep();
+        showFlash('KEYPAD UNLOCKED', 'ALL KDU KEYS ACTIVE', 1200, 'OPER');
+        checkGuideProgress(controlId);
+        return;
+      }
+      AudioEngine.errorBeep();
+      showFlash('KEYPAD LOCKED', 'PRESS 7/OPT THEN CLR', 1300, 'OPER');
+      return;
+    }
+
+    // Special LD screen handling
+    if (radioState.screen === 'LD_SCREEN') {
+      if (controlId === 'KEY_ENT') {
+        triggerSklFill();
+      } else {
+        AudioEngine.beep(1400, 0.03);
+      }
+      checkGuideProgress(controlId);
+      return;
+    }
+
+    // Clear active flash message immediately if user presses a key
+    if (radioState.screen === 'FLASH_MSG') {
+      clearTimeout(radioState.flashTimer);
+      radioState.screen = radioState.returnScreen;
+      radioState.flashMsg = null;
+    }
+
+    // Volume buttons work on almost every powered screen
+    if (controlId === 'KEY_VOL_UP') {
+      radioState.volume = Math.min(9, radioState.volume + 1);
+      AudioEngine.beep(1750 + radioState.volume * 60, 0.03);
+      AudioEngine.updateNoiseFloor(radioState);
+      if (radioState.screen === 'OPER') showFlash(`AUDIO VOLUME: ${radioState.volume}/9`, '█'.repeat(radioState.volume) + '░'.repeat(9 - radioState.volume), 950, 'OPER');
+      else renderAll();
+      checkGuideProgress(controlId);
+      return;
+    }
+    if (controlId === 'KEY_VOL_DN') {
+      radioState.volume = Math.max(0, radioState.volume - 1);
+      AudioEngine.beep(1750 + radioState.volume * 60, 0.03);
+      AudioEngine.updateNoiseFloor(radioState);
+      if (radioState.screen === 'OPER') showFlash(`AUDIO VOLUME: ${radioState.volume}/9`, '█'.repeat(radioState.volume) + '░'.repeat(9 - radioState.volume), 950, 'OPER');
+      else renderAll();
+      checkGuideProgress(controlId);
+      return;
+    }
+
+    // Route by current LCD screen
+    switch (radioState.screen) {
+      case 'OPER':
+        handleOperKey(controlId);
+        break;
+      case 'PGM_MAIN':
+        handlePgmMainKey(controlId);
+        break;
+      case 'PGM_PRESET_PICK':
+        handlePgmPresetPickKey(controlId);
+        break;
+      case 'PGM_PRESET_EDIT':
+        handlePgmPresetEditKey(controlId);
+        break;
+      case 'PGM_FREQ_EDIT':
+        handlePgmFreqEditKey(controlId);
+        break;
+      case 'PGM_COMSEC':
+        handlePgmComsecKey(controlId);
+        break;
+      case 'PGM_ALE':
+        handlePgmAleKey(controlId);
+        break;
+      case 'PGM_CONFIG':
+        handlePgmConfigKey(controlId);
+        break;
+      case 'OPT_MAIN':
+        handleOptMainKey(controlId);
+        break;
+      case 'OPT_TUNE':
+      case 'OPT_BIT':
+      case 'OPT_BATT':
+        if (controlId === 'KEY_CLR') {
+          AudioEngine.beep(1400, 0.03);
+          radioState.screen = 'OPT_MAIN';
+        } else if (controlId === 'KEY_ENT' && radioState.screen === 'OPT_TUNE' && !radioState.tuning) {
+          startAntennaTune();
+        }
+        break;
+      case 'OPT_GPS':
+        if (controlId === 'KEY_CLR') {
+          AudioEngine.beep(1400, 0.03);
+          radioState.screen = 'OPT_MAIN';
+        } else if (controlId === 'KEY_ENT') {
+          radioState.gpsSynced = true;
+          AudioEngine.confirmBeep();
+          showFlash('GPS TOD SYNCED', `UTC ${getUtcClock()}`, 1200, 'OPT_GPS');
+        }
+        break;
+      case 'CALL_MENU':
+        handleCallMenuKey(controlId);
+        break;
+      case 'ZERO_MENU':
+        handleZeroMenuKey(controlId);
+        break;
+    }
+
+    AudioEngine.updateNoiseFloor(radioState);
+    renderAll();
+    checkGuideProgress(controlId);
+  }
+
+  function handleOperKey(controlId) {
+    const p = currentPreset();
+    switch (controlId) {
+      case 'KEY_PRE_UP':
+        radioState.activePresetIdx = (radioState.activePresetIdx + 1) % radioState.presets.length;
+        radioState.aleLinkedStation = null;
+        AudioEngine.beep(1900, 0.025);
+        break;
+      case 'KEY_PRE_DN':
+        radioState.activePresetIdx = (radioState.activePresetIdx - 1 + radioState.presets.length) % radioState.presets.length;
+        radioState.aleLinkedStation = null;
+        AudioEngine.beep(1700, 0.025);
+        break;
+      case 'KEY_1': { // Backlight / NVG
+        const blOrder = ['MED', 'HIGH', 'OFF', 'NVG'];
+        radioState.backlight = blOrder[(blOrder.indexOf(radioState.backlight) + 1) % blOrder.length];
+        AudioEngine.beep(1850, 0.025);
+        break;
+      }
+      case 'KEY_2': // CALL
+        radioState.screen = 'CALL_MENU';
+        radioState.menuCursor = 0;
+        AudioEngine.beep(1950, 0.03);
+        break;
+      case 'KEY_3': { // MODE
+        const nextMode = MODES[(MODES.indexOf(p.mode) + 1) % MODES.length];
+        p.mode = nextMode;
+        radioState.aleLinkedStation = null;
+        AudioEngine.confirmBeep();
+        showFlash(`RADIO MODE: ${nextMode}`, nextMode === 'WBHF' ? 'WIDEBAND HF READY' : nextMode.includes('ALE') ? 'PRESS 2/CALL TO LINK' : 'MODE ACTIVE', 1000, 'OPER');
+        break;
+      }
+      case 'KEY_4': // SQUELCH
+        radioState.squelchOn = !radioState.squelchOn;
+        AudioEngine.beep(radioState.squelchOn ? 2000 : 1450, 0.035);
+        showFlash(`SQUELCH: ${radioState.squelchOn ? 'ON (LVL ' + radioState.squelchLevel + ')' : 'OFF (OPEN)'}`, radioState.squelchOn ? 'AUDIO MUTED BELOW THRESH' : 'MONITORING NOISE FLOOR', 1050, 'OPER');
+        break;
+      case 'KEY_5': // ZEROIZE MENU
+        radioState.screen = 'ZERO_MENU';
+        radioState.menuCursor = 0;
+        AudioEngine.beep(1200, 0.045);
+        break;
+      case 'KEY_6': { // DATA / WBHF BW
+        p.bwIdx = (p.bwIdx + 1) % BANDWIDTHS.length;
+        const bw = BANDWIDTHS[p.bwIdx];
+        AudioEngine.beep(2050, 0.03);
+        showFlash(`BANDWIDTH: ${bw.label}Hz`, `RATE: ${bw.rate}`, 1100, 'OPER');
+        break;
+      }
+      case 'KEY_7': // OPT
+        radioState.screen = 'OPT_MAIN';
+        radioState.menuCursor = 0;
+        AudioEngine.beep(1900, 0.03);
+        break;
+      case 'KEY_8': // PGM
+        radioState.screen = 'PGM_MAIN';
+        radioState.menuCursor = 0;
+        AudioEngine.beep(1800, 0.04);
+        break;
+      case 'KEY_9': { // MODULATION
+        p.mod = MODULATIONS[(MODULATIONS.indexOf(p.mod) + 1) % MODULATIONS.length];
+        AudioEngine.beep(1950, 0.03);
+        showFlash(`MODULATION: ${p.mod}`, p.mod === 'FM' ? 'VHF 30-60 MHz F3E' : p.mod === 'USB' ? 'STD MIL HF J3E' : 'EMISSION UPDATED', 1000, 'OPER');
+        break;
+      }
+      case 'KEY_0': // QUICK BIT
+        startBitTest();
+        break;
+      case 'KEY_CLR':
+        if (radioState.aleLinkedStation) {
+          const dropped = radioState.aleLinkedStation;
+          radioState.aleLinkedStation = null;
+          AudioEngine.beep(1300, 0.04);
+          showFlash(`LINK DROPPED`, `DISCONNECTED ${dropped}`, 1100, 'OPER');
+        } else {
+          AudioEngine.beep(1500, 0.02);
+        }
+        break;
+      case 'KEY_ENT':
+        AudioEngine.beep(1900, 0.025);
+        break;
+      case 'KEY_UP':
+      case 'KEY_DOWN':
+        // Quick squelch level tweak when on oper
+        radioState.squelchLevel = Math.max(1, Math.min(9, radioState.squelchLevel + (controlId === 'KEY_UP' ? 1 : -1)));
+        AudioEngine.beep(1700 + radioState.squelchLevel * 50, 0.025);
+        showFlash(`SQUELCH LEVEL: ${radioState.squelchLevel}`, 'USE ▲/▼ TO ADJUST', 850, 'OPER');
+        break;
+      default:
+        AudioEngine.beep(1650, 0.02);
+    }
+  }
+
+  function handlePgmMainKey(controlId) {
+    const items = 4; // NET PRESETS, COMSEC/KEYS, ALE/NET ADDR, RADIO CONFIG
+    if (controlId === 'KEY_UP') {
+      radioState.menuCursor = (radioState.menuCursor - 1 + items) % items;
+      AudioEngine.beep(1850, 0.02);
+    } else if (controlId === 'KEY_DOWN') {
+      radioState.menuCursor = (radioState.menuCursor + 1) % items;
+      AudioEngine.beep(1750, 0.02);
+    } else if (controlId === 'KEY_CLR') {
+      radioState.screen = 'OPER';
+      AudioEngine.beep(1450, 0.03);
+    } else if (controlId === 'KEY_ENT') {
+      AudioEngine.confirmBeep();
+      if (radioState.menuCursor === 0) {
+        radioState.editPresetIdx = radioState.activePresetIdx;
+        radioState.screen = 'PGM_PRESET_PICK';
+      } else if (radioState.menuCursor === 1) {
+        radioState.screen = 'PGM_COMSEC';
+        radioState.menuCursor = 0;
+      } else if (radioState.menuCursor === 2) {
+        radioState.screen = 'PGM_ALE';
+        radioState.menuCursor = 0;
+      } else if (radioState.menuCursor === 3) {
+        radioState.screen = 'PGM_CONFIG';
+        radioState.menuCursor = 0;
+      }
+    }
+  }
+
+  function handlePgmPresetPickKey(controlId) {
+    if (controlId === 'KEY_RIGHT' || controlId === 'KEY_UP' || controlId === 'KEY_PRE_UP') {
+      if (radioState.editPresetIdx < radioState.presets.length - 1) {
+        radioState.editPresetIdx++;
+      } else if (radioState.presets.length < 20) {
+        // Allow creating new presets on the fly up to P20 (representing 99 slots)
+        const nextId = radioState.presets.length + 1;
+        radioState.presets.push({
+          id: nextId,
+          name: `NET-${String(nextId).padStart(2, '0')}`,
+          freq: 6.5000,
+          mode: 'FIX',
+          mod: 'USB',
+          bwIdx: 0,
+          power: 20,
+          keyId: 'TEK-01'
+        });
+        radioState.editPresetIdx = radioState.presets.length - 1;
+      }
+      AudioEngine.beep(1900, 0.02);
+    } else if (controlId === 'KEY_LEFT' || controlId === 'KEY_DOWN' || controlId === 'KEY_PRE_DN') {
+      radioState.editPresetIdx = Math.max(0, radioState.editPresetIdx - 1);
+      AudioEngine.beep(1700, 0.02);
+    } else if (controlId === 'KEY_CLR') {
+      radioState.screen = 'PGM_MAIN';
+      radioState.menuCursor = 0;
+      AudioEngine.beep(1450, 0.03);
+    } else if (controlId === 'KEY_ENT') {
+      radioState.activePresetIdx = radioState.editPresetIdx;
+      radioState.screen = 'PGM_PRESET_EDIT';
+      radioState.menuCursor = 0;
+      AudioEngine.confirmBeep();
+    }
+  }
+
+  function handlePgmPresetEditKey(controlId) {
+    const p = radioState.presets[radioState.editPresetIdx];
+    const fields = 7; // FREQ, MODULATION, BANDWIDTH, TX POWER, RADIO MODE, CRYPTO KEY, NET NAME
+    if (controlId === 'KEY_UP') {
+      radioState.menuCursor = (radioState.menuCursor - 1 + fields) % fields;
+      AudioEngine.beep(1850, 0.02);
+    } else if (controlId === 'KEY_DOWN') {
+      radioState.menuCursor = (radioState.menuCursor + 1) % fields;
+      AudioEngine.beep(1750, 0.02);
+    } else if (controlId === 'KEY_CLR') {
+      radioState.screen = 'OPER';
+      AudioEngine.confirmBeep();
+      showFlash(`PRESET P${String(p.id).padStart(2, '0')} SAVED`, `${formatFreq(p.freq)} MHz ${p.mod} ${p.power}W`, 1100, 'OPER');
+    } else if (controlId === 'KEY_LEFT' || controlId === 'KEY_RIGHT' || controlId === 'KEY_ENT') {
+      const dir = controlId === 'KEY_LEFT' ? -1 : 1;
+      switch (radioState.menuCursor) {
+        case 0: // FREQUENCY
+          if (controlId === 'KEY_ENT') {
+            radioState.freqBuffer = '';
+            radioState.screen = 'PGM_FREQ_EDIT';
+            AudioEngine.confirmBeep();
+          } else {
+            p.freq = Math.max(1.5, Math.min(59.9999, Number((p.freq + dir * 0.1).toFixed(4))));
+            p.power = clampPowerForFreq(p.freq, p.power);
+            AudioEngine.beep(1900, 0.02);
+          }
+          break;
+        case 1: // MODULATION
+          p.mod = MODULATIONS[(MODULATIONS.indexOf(p.mod) + dir + MODULATIONS.length) % MODULATIONS.length];
+          AudioEngine.beep(1900, 0.02);
+          break;
+        case 2: // BANDWIDTH
+          p.bwIdx = (p.bwIdx + dir + BANDWIDTHS.length) % BANDWIDTHS.length;
+          AudioEngine.beep(1900, 0.02);
+          break;
+        case 3: { // TX POWER
+          const pwrOpts = p.freq >= 30 ? [1, 5, 10] : [1, 5, 20];
+          const curIdx = Math.max(0, pwrOpts.indexOf(p.power));
+          p.power = pwrOpts[(curIdx + dir + pwrOpts.length) % pwrOpts.length];
+          AudioEngine.beep(1900, 0.02);
+          break;
+        }
+        case 4: // RADIO MODE
+          p.mode = MODES[(MODES.indexOf(p.mode) + dir + MODES.length) % MODES.length];
+          AudioEngine.beep(1900, 0.02);
+          break;
+        case 5: { // CRYPTO KEY
+          const idx = CRYPTO_KEYS.findIndex(k => k.id === p.keyId);
+          p.keyId = CRYPTO_KEYS[(idx + dir + CRYPTO_KEYS.length) % CRYPTO_KEYS.length].id;
+          AudioEngine.beep(1900, 0.02);
+          break;
+        }
+        case 6: { // NET NAME
+          const idx = Math.max(0, TACTICAL_NET_NAMES.indexOf(p.name));
+          p.name = TACTICAL_NET_NAMES[(idx + dir + TACTICAL_NET_NAMES.length) % TACTICAL_NET_NAMES.length];
+          AudioEngine.beep(1900, 0.02);
+          break;
+        }
+      }
+    }
+  }
+
+  function handlePgmFreqEditKey(controlId) {
+    const p = radioState.presets[radioState.editPresetIdx];
+    const digitMatch = /^KEY_(\d)$/.exec(controlId);
+    if (digitMatch) {
+      if (radioState.freqBuffer.length < 6) {
+        radioState.freqBuffer += digitMatch[1];
+        AudioEngine.beep(1950, 0.025);
+      }
+      return;
+    }
+    if (controlId === 'KEY_CLR') {
+      if (radioState.freqBuffer.length > 0) {
+        radioState.freqBuffer = radioState.freqBuffer.slice(0, -1);
+        AudioEngine.beep(1400, 0.025);
+      } else {
+        radioState.screen = 'PGM_PRESET_EDIT';
+        AudioEngine.beep(1400, 0.03);
+      }
+      return;
+    }
+    if (controlId === 'KEY_ENT') {
+      const padded = (radioState.freqBuffer || '').padEnd(6, '0');
+      const mhz = parseInt(padded, 10) / 10000;
+      if (radioState.freqBuffer.length === 0) {
+        radioState.screen = 'PGM_PRESET_EDIT';
+        AudioEngine.beep(1600, 0.03);
+        return;
+      }
+      if (mhz < 1.5 || mhz > 59.9999) {
+        AudioEngine.errorBeep();
+        radioState.freqBuffer = '';
+        showFlash('OUT OF BAND!', 'RANGE: 01.5000-59.9999', 1500, 'PGM_FREQ_EDIT');
+        return;
+      }
+      p.freq = Number(mhz.toFixed(4));
+      p.power = clampPowerForFreq(p.freq, p.power);
+      if (p.freq >= 30.0 && p.mod === 'USB') {
+        p.mod = 'FM';
+      }
+      AudioEngine.confirmBeep();
+      radioState.screen = 'PGM_PRESET_EDIT';
+      showFlash(`FREQ STORED: ${formatFreq(p.freq)}`, p.freq >= 30 ? 'VHF BAND (MAX 10W FM)' : 'HF BAND (MAX 20W PEP)', 1100, 'PGM_PRESET_EDIT');
+    }
+  }
+
+  function handlePgmComsecKey(controlId) {
+    if (controlId === 'KEY_CLR') {
+      radioState.screen = 'PGM_MAIN';
+      radioState.menuCursor = 1;
+      AudioEngine.beep(1450, 0.03);
+    } else if (controlId === 'KEY_UP' || controlId === 'KEY_DOWN') {
+      const dir = controlId === 'KEY_UP' ? -1 : 1;
+      radioState.menuCursor = (radioState.menuCursor + dir + 5) % 5;
+      AudioEngine.beep(1800, 0.02);
+    } else if (controlId === 'KEY_ENT') {
+      const chosenKey = CRYPTO_KEYS[radioState.menuCursor + 1];
+      if (!radioState.keysLoaded) {
+        AudioEngine.errorBeep();
+        showFlash('KEY SLOT EMPTY', 'SWITCH TO LD & FILL SKL', 1300, 'PGM_COMSEC');
+      } else {
+        currentPreset().keyId = chosenKey.id;
+        AudioEngine.confirmBeep();
+        showFlash(`ACTIVE KEY: ${chosenKey.id}`, `${chosenKey.algo} ASSIGNED`, 1100, 'PGM_COMSEC');
+      }
+    }
+  }
+
+  function handlePgmAleKey(controlId) {
+    const callsigns = ['BRAVO1', 'ALPHA2', 'CHARLIE3', 'RECON6', 'TOC1'];
+    if (controlId === 'KEY_CLR') {
+      radioState.screen = 'PGM_MAIN';
+      radioState.menuCursor = 2;
+      AudioEngine.beep(1450, 0.03);
+    } else if (controlId === 'KEY_LEFT' || controlId === 'KEY_RIGHT' || controlId === 'KEY_ENT') {
+      const dir = controlId === 'KEY_LEFT' ? -1 : 1;
+      const idx = callsigns.indexOf(radioState.ownCallsign);
+      radioState.ownCallsign = callsigns[(idx + dir + callsigns.length) % callsigns.length];
+      AudioEngine.confirmBeep();
+    }
+  }
+
+  function handlePgmConfigKey(controlId) {
+    const items = 3; // COUPLER, KEY BEEPS, BACKLIGHT
+    if (controlId === 'KEY_UP') {
+      radioState.menuCursor = (radioState.menuCursor - 1 + items) % items;
+      AudioEngine.beep(1850, 0.02);
+    } else if (controlId === 'KEY_DOWN') {
+      radioState.menuCursor = (radioState.menuCursor + 1) % items;
+      AudioEngine.beep(1750, 0.02);
+    } else if (controlId === 'KEY_CLR') {
+      radioState.screen = 'PGM_MAIN';
+      radioState.menuCursor = 3;
+      AudioEngine.beep(1450, 0.03);
+    } else if (controlId === 'KEY_LEFT' || controlId === 'KEY_RIGHT' || controlId === 'KEY_ENT') {
+      if (radioState.menuCursor === 0) radioState.couplerAuto = !radioState.couplerAuto;
+      if (radioState.menuCursor === 1) radioState.keyBeeps = !radioState.keyBeeps;
+      if (radioState.menuCursor === 2) {
+        const blOrder = ['MED', 'HIGH', 'OFF', 'NVG'];
+        radioState.backlight = blOrder[(blOrder.indexOf(radioState.backlight) + 1) % blOrder.length];
+      }
+      AudioEngine.confirmBeep();
+    }
+  }
+
+  function handleOptMainKey(controlId) {
+    const items = 6; // ANTENNA TUNE, SELF TEST, GPS/TOD, TX POWER, LOCK KEYPAD, BATT/INFO
+    if (controlId === 'KEY_UP') {
+      radioState.menuCursor = (radioState.menuCursor - 1 + items) % items;
+      AudioEngine.beep(1850, 0.02);
+    } else if (controlId === 'KEY_DOWN') {
+      radioState.menuCursor = (radioState.menuCursor + 1) % items;
+      AudioEngine.beep(1750, 0.02);
+    } else if (controlId === 'KEY_CLR') {
+      radioState.screen = 'OPER';
+      AudioEngine.beep(1450, 0.03);
+    } else if (controlId === 'KEY_ENT') {
+      AudioEngine.confirmBeep();
+      switch (radioState.menuCursor) {
+        case 0: startAntennaTune(); break;
+        case 1: startBitTest(); break;
+        case 2: radioState.screen = 'OPT_GPS'; break;
+        case 3: {
+          const p = currentPreset();
+          const opts = p.freq >= 30 ? [1, 5, 10] : [1, 5, 20];
+          p.power = opts[(Math.max(0, opts.indexOf(p.power)) + 1) % opts.length];
+          showFlash(`TX POWER: ${p.power}W`, p.freq >= 30 ? 'VHF FM OUTPUT' : 'HF PEP OUTPUT', 1000, 'OPT_MAIN');
+          break;
+        }
+        case 4:
+          radioState.keypadLocked = true;
+          radioState.unlockArmed = false;
+          showFlash('KEYPAD LOCKED', 'PRESS 7/OPT + CLR UNLOCK', 1300, 'OPER');
+          break;
+        case 5:
+          radioState.screen = 'OPT_BATT';
+          break;
+      }
+    }
+  }
+
+  function handleCallMenuKey(controlId) {
+    if (controlId === 'KEY_UP') {
+      radioState.menuCursor = (radioState.menuCursor - 1 + ALE_STATIONS.length) % ALE_STATIONS.length;
+      AudioEngine.beep(1850, 0.02);
+    } else if (controlId === 'KEY_DOWN') {
+      radioState.menuCursor = (radioState.menuCursor + 1) % ALE_STATIONS.length;
+      AudioEngine.beep(1750, 0.02);
+    } else if (controlId === 'KEY_CLR') {
+      radioState.screen = 'OPER';
+      AudioEngine.beep(1450, 0.03);
+    } else if (controlId === 'KEY_ENT') {
+      const p = currentPreset();
+      if (!p.mode.includes('ALE')) {
+        p.mode = '4G-ALE';
+      }
+      startAleCall(ALE_STATIONS[radioState.menuCursor]);
+    }
+  }
+
+  function handleZeroMenuKey(controlId) {
+    const items = 3; // ZEROIZE COMSEC ONLY, ZEROIZE ALL + PRESETS, CANCEL
+    if (controlId === 'KEY_UP') {
+      radioState.menuCursor = (radioState.menuCursor - 1 + items) % items;
+      AudioEngine.beep(1800, 0.02);
+    } else if (controlId === 'KEY_DOWN') {
+      radioState.menuCursor = (radioState.menuCursor + 1) % items;
+      AudioEngine.beep(1700, 0.02);
+    } else if (controlId === 'KEY_CLR') {
+      radioState.screen = 'OPER';
+      AudioEngine.beep(1450, 0.03);
+    } else if (controlId === 'KEY_ENT') {
+      if (radioState.menuCursor === 0) {
+        radioState.keysLoaded = false;
+        radioState.loadedKeyIds = [];
+        AudioEngine.errorBeep();
+        showFlash('COMSEC ZEROIZED!', 'ALL TEK/KEK KEYS CLEARED', 1800, 'OPER');
+      } else if (radioState.menuCursor === 1) {
+        radioState.keysLoaded = false;
+        radioState.loadedKeyIds = [];
+        radioState.presets = createInitialPresets();
+        radioState.activePresetIdx = 0;
+        AudioEngine.errorBeep();
+        showFlash('FULL RADIO ZEROIZE', 'KEYS & USER DATA WIPED', 1800, 'OPER');
+      } else {
+        radioState.screen = 'OPER';
+        AudioEngine.beep(1600, 0.02);
+      }
+    }
+  }
+
+  function setPtt(active) {
+    if (!active) {
+      if (radioState.txActive) {
+        radioState.txActive = false;
+        AudioEngine.pttKeyTone(false);
+        AudioEngine.updateNoiseFloor(radioState);
+        renderAll();
+      }
+      return;
+    }
+    if (!isPoweredOn() || radioState.booting) return;
+    if (radioState.funcSwitch === 'LD') {
+      AudioEngine.errorBeep();
+      showFlash('TX INHIBITED', 'CANNOT TX IN LD MODE', 1300);
+      return;
+    }
+    if (radioState.screen.startsWith('PGM_')) {
+      AudioEngine.errorBeep();
+      showFlash('RADIO OFFLINE', 'EXIT PGM (CLR) TO TX', 1300);
+      return;
+    }
+    if (radioState.funcSwitch === 'CT' && !radioState.keysLoaded) {
+      AudioEngine.errorBeep();
+      showFlash('TX BLOCKED: NO KEY', 'LOAD KEYS IN LD MODE', 1400);
+      return;
+    }
+    radioState.txActive = true;
+    AudioEngine.pttKeyTone(true);
+    AudioEngine.updateNoiseFloor(radioState);
+    renderAll();
+  }
+
+  function togglePttMomentary() {
+    // Fallback if user single-clicks PTT button rather than holding
+    if (!radioState.txActive) {
+      setPtt(true);
+      setTimeout(() => setPtt(false), 1200);
+    }
+  }
+
+  // =========================================================================
+  // 6. LCD RENDERER (Crisp 5-line Military Dot-Matrix Display)
+  // =========================================================================
+  function renderLcd() {
+    const lcd = document.getElementById('lcdScreen');
+    lcd.classList.remove('lcd-off', 'lcd-bl-off', 'lcd-bl-nvg', 'lcd-bl-med', 'lcd-bl-high');
+
+    if (radioState.funcSwitch === 'OFF') {
+      lcd.classList.add('lcd-off');
+      lcd.innerHTML = `
+        <div class="h-full flex flex-col items-center justify-center py-8 text-center">
+          <div class="text-xs font-bold tracking-[0.2em] opacity-35">POWER OFF</div>
+          <div class="text-[10px] opacity-30 mt-1">ROTATE FUNCTION SWITCH TO PT OR CT</div>
+        </div>`;
+      return;
+    }
+
+    const blMap = { OFF: 'lcd-bl-off', NVG: 'lcd-bl-nvg', MED: 'lcd-bl-med', HIGH: 'lcd-bl-high' };
+    lcd.classList.add(blMap[radioState.backlight] || 'lcd-bl-med');
+
+    if (radioState.booting) {
+      lcd.innerHTML = `
+        <div class="h-full flex flex-col items-center justify-center py-6 text-center space-y-1.5">
+          <div class="text-sm font-black tracking-[0.18em]">L3HARRIS FALCON III</div>
+          <div class="text-xs font-bold">AN/PRC-160(V)1  RT-2060(C)/U</div>
+          <div class="text-[11px] tracking-widest lcd-blink">INITIALIZING SIERRA II...</div>
+        </div>`;
+      return;
+    }
+
+    const p = currentPreset();
+    const cryptoTag = radioState.funcSwitch === 'CT'
+      ? (radioState.keysLoaded ? `CT ${p.keyId === 'NONE' ? 'TEK-01' : p.keyId}` : 'CT NO-KEY!')
+      : radioState.funcSwitch === 'LD' ? 'LOAD' : 'PT';
+
+    const topBar = `
+      <div class="flex items-center justify-between text-[11px] font-bold border-b border-current/30 pb-1">
+        <span>${p.mode}</span>
+        <span class="${radioState.funcSwitch === 'CT' ? 'px-1 rounded lcd-inv lcd-inv-text' : ''}">${cryptoTag}</span>
+        <span>${radioState.gpsSynced ? 'GPS' : 'NO-GPS'}</span>
+        <span>${radioState.batteryVolts.toFixed(1)}V</span>
+      </div>`;
+
+    // FLASH MESSAGE OVERLAY
+    if (radioState.screen === 'FLASH_MSG' && radioState.flashMsg) {
+      lcd.innerHTML = `
+        ${topBar}
+        <div class="flex-1 flex flex-col items-center justify-center py-4 text-center">
+          <div class="text-sm font-black tracking-wider px-2 py-0.5 lcd-inv lcd-inv-text">${radioState.flashMsg.line1}</div>
+          <div class="text-xs font-bold mt-2">${radioState.flashMsg.line2}</div>
+        </div>
+        <div class="text-[10px] flex justify-between border-t border-current/25 pt-1 opacity-80">
+          <span>AN/PRC-160(V)1</span>
+          <span>CLR: CONTINUE</span>
+        </div>`;
+      return;
+    }
+
+    // LOAD MODE SCREEN
+    if (radioState.screen === 'LD_SCREEN') {
+      lcd.innerHTML = `
+        ${topBar}
+        <div class="flex-1 flex flex-col justify-center py-2 space-y-1">
+          <div class="text-xs font-black text-center lcd-inv lcd-inv-text py-0.5">COMSEC FILL MODE (LD)</div>
+          <div class="text-xs font-bold text-center mt-1">KEYS IN MEMORY: ${radioState.loadedKeyIds.length} TEK / 1 KEK</div>
+          <div class="text-[11px] text-center opacity-90">CLICK [AN/PYQ-10 SKL FILL] OR [ENT]</div>
+        </div>
+        <div class="text-[10px] flex justify-between border-t border-current/25 pt-1 font-bold">
+          <span>PORT: J3 DS-101</span>
+          <span>ROTATE CT WHEN DONE</span>
+        </div>`;
+      return;
+    }
+
+    // OPERATIONAL MAIN SCREEN
+    if (radioState.screen === 'OPER') {
+      const bw = BANDWIDTHS[p.bwIdx];
+      const barLevel = radioState.txActive ? 10 : (radioState.squelchOn ? 2 : radioState.sMeter);
+      const bars = '█'.repeat(barLevel) + '░'.repeat(10 - barLevel);
+      const statusLeft = radioState.txActive
+        ? `TX ${p.power}W ${bars}`
+        : radioState.aleCalling
+          ? `ALE CALLING...`
+          : radioState.aleLinkedStation
+            ? `LNK:${radioState.aleLinkedStation} LQA:${radioState.aleLqa}`
+            : `RX ${bars}`;
+      const statusRight = radioState.txActive
+        ? `SWR ${radioState.swr}:1`
+        : `SQ:${radioState.squelchOn ? radioState.squelchLevel : 'OFF'} V:${radioState.volume}`;
+
+      lcd.innerHTML = `
+        ${topBar}
+        <div class="flex items-center justify-between text-xs font-bold pt-1">
+          <span>P${String(p.id).padStart(2, '0')} ${p.name}</span>
+          <span>${p.power}W &nbsp;${p.freq >= 30 ? 'VHF' : 'HF'}</span>
+        </div>
+        <div class="flex items-baseline justify-between py-1">
+          <div class="text-2xl sm:text-[26px] font-black tracking-tight leading-none">${formatFreq(p.freq)}<span class="text-xs font-bold ml-1">MHz</span></div>
+          <div class="text-right leading-tight">
+            <div class="text-xs font-black">${p.mod}</div>
+            <div class="text-[10px] font-bold">${bw.label}Hz</div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] font-bold border-t border-current/30 pt-1">
+          <span class="${radioState.txActive || radioState.aleCalling ? 'lcd-blink' : ''}">${statusLeft}</span>
+          <span>${statusRight}</span>
+        </div>`;
+      return;
+    }
+
+    // Helper for menu list rendering
+    const renderMenu = (title, items, cursor, footerLeft, footerRight) => {
+      // Show a sliding window of 4 items
+      const start = Math.max(0, Math.min(cursor - 1, items.length - 4));
+      const slice = items.slice(start, start + 4);
+      const rows = slice.map((item, i) => {
+        const realIdx = start + i;
+        const selected = realIdx === cursor;
+        return `<div class="text-xs font-bold px-1.5 py-0.5 flex items-center justify-between ${selected ? 'lcd-inv lcd-inv-text' : ''}">
+          <span>${selected ? '▸ ' : '  '}${item.left}</span>
+          <span>${item.right || ''}</span>
+        </div>`;
+      }).join('');
+
+      lcd.innerHTML = `
+        <div class="flex items-center justify-between text-[11px] font-black border-b border-current/35 pb-0.5">
+          <span>${title}</span>
+          <span>${cursor + 1}/${items.length}</span>
+        </div>
+        <div class="py-1 space-y-0.5 flex-1">${rows}</div>
+        <div class="flex items-center justify-between text-[10px] font-bold border-t border-current/25 pt-0.5 opacity-90">
+          <span>${footerLeft}</span>
+          <span>${footerRight}</span>
+        </div>`;
+    };
+
+    if (radioState.screen === 'PGM_MAIN') {
+      renderMenu('PROGRAM MENU (OFFLINE)', [
+        { left: '1. NET PRESETS', right: `${radioState.presets.length}/99` },
+        { left: '2. COMSEC / KEYS', right: radioState.keysLoaded ? '5 TEK' : 'EMPTY' },
+        { left: '3. ALE / NET ADDR', right: radioState.ownCallsign },
+        { left: '4. RADIO CONFIG', right: 'SYS' }
+      ], radioState.menuCursor, '▲▼ SELECT', 'ENT:OPEN  CLR:EXIT');
+      return;
+    }
+
+    if (radioState.screen === 'PGM_PRESET_PICK') {
+      const ep = radioState.presets[radioState.editPresetIdx];
+      lcd.innerHTML = `
+        <div class="flex items-center justify-between text-[11px] font-black border-b border-current/35 pb-0.5">
+          <span>SELECT NET PRESET</span>
+          <span>PGM</span>
+        </div>
+        <div class="flex-1 flex flex-col items-center justify-center py-2 space-y-1">
+          <div class="text-base font-black px-3 py-0.5 lcd-inv lcd-inv-text">&lt; P${String(ep.id).padStart(2, '0')} : ${ep.name} &gt;</div>
+          <div class="text-xs font-bold">${formatFreq(ep.freq)} MHz • ${ep.mod} • ${ep.power}W • ${ep.mode}</div>
+          <div class="text-[10px] opacity-85">USE ◄ / ► OR PRE+/- TO CHOOSE SLOT</div>
+        </div>
+        <div class="flex items-center justify-between text-[10px] font-bold border-t border-current/25 pt-0.5">
+          <span>◄► CHANGE SLOT</span>
+          <span>ENT:EDIT  CLR:BACK</span>
+        </div>`;
+      return;
+    }
+
+    if (radioState.screen === 'PGM_PRESET_EDIT') {
+      const ep = radioState.presets[radioState.editPresetIdx];
+      renderMenu(`EDIT PRESET P${String(ep.id).padStart(2, '0')}`, [
+        { left: 'FREQUENCY', right: `< ${formatFreq(ep.freq)} >` },
+        { left: 'MODULATION', right: `< ${ep.mod} >` },
+        { left: 'BANDWIDTH', right: `< ${BANDWIDTHS[ep.bwIdx].label}Hz >` },
+        { left: 'TX POWER', right: `< ${ep.power}W >` },
+        { left: 'RADIO MODE', right: `< ${ep.mode} >` },
+        { left: 'CRYPTO KEY', right: `< ${ep.keyId} >` },
+        { left: 'NET NAME', right: `< ${ep.name} >` }
+      ], radioState.menuCursor, '◄►/ENT:CHANGE', 'CLR:SAVE & EXIT');
+      return;
+    }
+
+    if (radioState.screen === 'PGM_FREQ_EDIT') {
+      const ep = radioState.presets[radioState.editPresetIdx];
+      const raw = radioState.freqBuffer;
+      const slots = (raw + '______').slice(0, 6);
+      const formatted = `${slots.slice(0, 2)}.${slots.slice(2, 6)}`;
+      lcd.innerHTML = `
+        <div class="flex items-center justify-between text-[11px] font-black border-b border-current/35 pb-0.5">
+          <span>ENTER FREQ (P${String(ep.id).padStart(2, '0')})</span>
+          <span>01.5–59.9</span>
+        </div>
+        <div class="flex-1 flex flex-col items-center justify-center py-2 space-y-1">
+          <div class="text-2xl font-black tracking-widest px-2 py-0.5 lcd-inv lcd-inv-text">${formatted} MHz</div>
+          <div class="text-[11px] font-bold">CURRENT: ${formatFreq(ep.freq)} MHz</div>
+          <div class="text-[10px]">TYPE 6 DIGITS (e.g. 074250)</div>
+        </div>
+        <div class="flex items-center justify-between text-[10px] font-bold border-t border-current/25 pt-0.5">
+          <span>CLR:BACKSPACE</span>
+          <span>ENT:STORE FREQ</span>
+        </div>`;
+      return;
+    }
+
+    if (radioState.screen === 'PGM_COMSEC') {
+      const keyItems = CRYPTO_KEYS.slice(1).map(k => ({
+        left: k.id,
+        right: radioState.loadedKeyIds.includes(k.id) ? `${k.algo} [OK]` : '[EMPTY]'
+      }));
+      renderMenu('COMSEC KEY INVENTORY', keyItems, radioState.menuCursor, 'ENT:ASSIGN KEY', 'CLR:BACK');
+      return;
+    }
+
+    if (radioState.screen === 'PGM_ALE') {
+      lcd.innerHTML = `
+        <div class="flex items-center justify-between text-[11px] font-black border-b border-current/35 pb-0.5">
+          <span>ALE / NET ADDRESS</span>
+          <span>PGM</span>
+        </div>
+        <div class="flex-1 flex flex-col items-center justify-center py-2 space-y-1.5">
+          <div class="text-xs font-bold">OWN STATION CALLSIGN:</div>
+          <div class="text-base font-black px-3 py-0.5 lcd-inv lcd-inv-text">&lt; ${radioState.ownCallsign} &gt;</div>
+          <div class="text-[10px]">SCAN LIST: P01..P08 ACTIVE</div>
+        </div>
+        <div class="flex items-center justify-between text-[10px] font-bold border-t border-current/25 pt-0.5">
+          <span>◄► CHANGE CALLSIGN</span>
+          <span>CLR:BACK</span>
+        </div>`;
+      return;
+    }
+
+    if (radioState.screen === 'PGM_CONFIG') {
+      renderMenu('RADIO SYSTEM CONFIG', [
+        { left: 'ANT COUPLER', right: `< ${radioState.couplerAuto ? 'AUTO' : 'BYPASS'} >` },
+        { left: 'KEYPAD BEEPS', right: `< ${radioState.keyBeeps ? 'ON' : 'OFF'} >` },
+        { left: 'LCD BACKLIGHT', right: `< ${radioState.backlight} >` }
+      ], radioState.menuCursor, '◄►/ENT:TOGGLE', 'CLR:BACK');
+      return;
+    }
+
+    if (radioState.screen === 'OPT_MAIN') {
+      renderMenu('OPTIONS MENU (LIVE)', [
+        { left: '1. ANTENNA TUNE', right: `SWR ${radioState.swr}` },
+        { left: '2. SELF TEST (BIT)', right: 'RUN' },
+        { left: '3. GPS / TIME (TOD)', right: 'SAASM' },
+        { left: '4. TX POWER', right: `${p.power}W` },
+        { left: '5. LOCK KEYPAD', right: 'SAFE' },
+        { left: '6. BATT / RADIO INFO', right: `${radioState.batteryPct}%` }
+      ], radioState.menuCursor, '▲▼ SELECT', 'ENT:RUN  CLR:EXIT');
+      return;
+    }
+
+    if (radioState.screen === 'OPT_TUNE') {
+      lcd.innerHTML = `
+        <div class="flex items-center justify-between text-[11px] font-black border-b border-current/35 pb-0.5">
+          <span>HF ANTENNA COUPLER</span>
+          <span>${formatFreq(p.freq)}</span>
+        </div>
+        <div class="flex-1 flex flex-col items-center justify-center py-2 space-y-1">
+          ${radioState.tuning
+            ? `<div class="text-sm font-black lcd-blink px-2 py-0.5 lcd-inv lcd-inv-text">TUNING COUPLER...</div>
+               <div class="text-xs font-bold mt-1">MATCHING 50Ω IMPEDANCE</div>`
+            : `<div class="text-sm font-black px-2 py-0.5 lcd-inv lcd-inv-text">TUNE COMPLETE</div>
+               <div class="text-xs font-bold mt-1">SWR: ${radioState.swr}:1  •  FWD: ${p.power}W OK</div>`
+          }
+        </div>
+        <div class="flex items-center justify-between text-[10px] font-bold border-t border-current/25 pt-0.5">
+          <span>ENT:RE-TUNE</span>
+          <span>CLR:EXIT</span>
+        </div>`;
+      return;
+    }
+
+    if (radioState.screen === 'OPT_BIT') {
+      lcd.innerHTML = `
+        <div class="flex items-center justify-between text-[11px] font-black border-b border-current/35 pb-0.5">
+          <span>BUILT-IN SELF TEST (BIT)</span>
+          <span>RT-2060</span>
+        </div>
+        <div class="flex-1 py-1 space-y-0.5 text-[11px] font-bold">
+          ${radioState.bitRunning
+            ? `<div class="h-full flex flex-col items-center justify-center py-4"><div class="lcd-blink font-black">RUNNING DIAGNOSTICS...</div><div class="text-[10px] mt-1">TESTING CRYPTO / DSP / RF PA</div></div>`
+            : (radioState.bitResults || []).map(r => `
+                <div class="flex justify-between">
+                  <span>${r.name}</span>
+                  <span>${r.note || (r.ok ? 'PASS' : 'FAIL')}</span>
+                </div>`).join('')
+          }
+        </div>
+        <div class="flex items-center justify-between text-[10px] font-bold border-t border-current/25 pt-0.5">
+          <span>STATUS: ${radioState.bitRunning ? 'WAIT' : 'COMPLETE'}</span>
+          <span>CLR:EXIT</span>
+        </div>`;
+      return;
+    }
+
+    if (radioState.screen === 'OPT_GPS') {
+      lcd.innerHTML = `
+        <div class="flex items-center justify-between text-[11px] font-black border-b border-current/35 pb-0.5">
+          <span>SAASM GPS / TOD</span>
+          <span>3D FIX 9 SAT</span>
+        </div>
+        <div class="flex-1 py-1.5 space-y-1 text-xs font-bold">
+          <div class="flex justify-between"><span>MGRS:</span><span>11S MT 48291 33018</span></div>
+          <div class="flex justify-between"><span>UTC TOD:</span><span>${getUtcClock()}</span></div>
+          <div class="flex justify-between"><span>HOP SYNC:</span><span>${radioState.gpsSynced ? 'LOCKED (±1ms)' : 'UNSYNCED'}</span></div>
+        </div>
+        <div class="flex items-center justify-between text-[10px] font-bold border-t border-current/25 pt-0.5">
+          <span>ENT:SYNC TOD</span>
+          <span>CLR:EXIT</span>
+        </div>`;
+      return;
+    }
+
+    if (radioState.screen === 'OPT_BATT') {
+      lcd.innerHTML = `
+        <div class="flex items-center justify-between text-[11px] font-black border-b border-current/35 pb-0.5">
+          <span>BATTERY &amp; RADIO INFO</span>
+          <span>PMCS</span>
+        </div>
+        <div class="flex-1 py-1 space-y-0.5 text-[11px] font-bold">
+          <div class="flex justify-between"><span>MAIN BB-2590:</span><span>${radioState.batteryVolts.toFixed(1)}V (${radioState.batteryPct}%)</span></div>
+          <div class="flex justify-between"><span>HOLD-UP (HUB):</span><span>${radioState.hubVolts.toFixed(2)}V [OK]</span></div>
+          <div class="flex justify-between"><span>FIRMWARE:</span><span>v4.2.1-WBHF</span></div>
+          <div class="flex justify-between"><span>CRYPTO ENG:</span><span>SIERRA II T1</span></div>
+        </div>
+        <div class="flex items-center justify-between text-[10px] font-bold border-t border-current/25 pt-0.5">
+          <span>RT-2060(C)/U</span>
+          <span>CLR:EXIT</span>
+        </div>`;
+      return;
+    }
+
+    if (radioState.screen === 'CALL_MENU') {
+      renderMenu('INITIATE ALE LINK CALL', ALE_STATIONS.map(s => ({
+        left: s.callsign,
+        right: s.role
+      })), radioState.menuCursor, '▲▼ STATION', 'ENT:CALL  CLR:BACK');
+      return;
+    }
+
+    if (radioState.screen === 'ZERO_MENU') {
+      renderMenu('*** ZEROIZE SECURITY ***', [
+        { left: '1. ZEROIZE COMSEC KEYS', right: 'TEK/KEK' },
+        { left: '2. ZEROIZE ALL DATA', right: 'FACTORY' },
+        { left: '3. CANCEL (KEEP KEYS)', right: 'SAFE' }
+      ], radioState.menuCursor, '▲▼ SELECT', 'ENT:CONFIRM CLR:ESC');
+      return;
+    }
+  }
+
+  // =========================================================================
+  // 7. HARDWARE STATUS, PRESETS TABLE, TIPS INSPECTOR & GUIDED TRAINER UI
+  // =========================================================================
+  function renderHardwareIndicators() {
+    // Rotary knob rotation angle
+    const angles = { OFF: -68, PT: -34, CT: 0, LD: 34, Z: 68 };
+    const knob = document.getElementById('rotaryKnob');
+    knob.style.transform = `rotate(${angles[radioState.funcSwitch] ?? 0}deg)`;
+
+    // Highlight active switch label
+    ['OFF', 'PT', 'CT', 'LD', 'Z'].forEach(pos => {
+      const el = document.getElementById(`sw-${pos}`);
+      if (!el) return;
+      if (radioState.funcSwitch === pos) {
+        el.classList.add('ring-2', 'ring-[#a3e635]', 'bg-[#2a3324]');
+      } else {
+        el.classList.remove('ring-2', 'ring-[#a3e635]', 'bg-[#2a3324]');
+      }
+    });
+
+    // Badges & LEDs
+    const funcBadge = document.getElementById('funcBadge');
+    funcBadge.textContent = radioState.funcSwitch;
+    funcBadge.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded border ' + (
+      radioState.funcSwitch === 'CT' ? 'bg-[#1c3621] text-[#86efac] border-[#3b7a47]' :
+      radioState.funcSwitch === 'LD' ? 'bg-[#3b2f13] text-[#fde047] border-[#856b26]' :
+      radioState.funcSwitch === 'Z'  ? 'bg-[#451816] text-[#fca5a5] border-[#992b27]' :
+      radioState.funcSwitch === 'OFF'? 'bg-[#222521] text-[#8c9487] border-[#3a4037]' :
+      'bg-[#273322] text-[#a6dc7e] border-[#445c39]'
+    );
+
+    const ledPwr = document.getElementById('ledPwr');
+    ledPwr.className = isPoweredOn()
+      ? 'w-2.5 h-2.5 rounded-full bg-[#4ade80] shadow-[0_0_8px_#4ade80]'
+      : 'w-2.5 h-2.5 rounded-full bg-[#242b23] border border-[#3a4239]';
+
+    const ledTx = document.getElementById('ledTx');
+    ledTx.className = (radioState.txActive || radioState.aleCalling || radioState.tuning)
+      ? 'w-2.5 h-2.5 rounded-full bg-[#ef4444] shadow-[0_0_10px_#ef4444]'
+      : 'w-2.5 h-2.5 rounded-full bg-[#3a2220] border border-[#52322f]';
+
+    const ledCrypto = document.getElementById('ledCrypto');
+    ledCrypto.className = (radioState.funcSwitch === 'CT' && radioState.keysLoaded)
+      ? 'w-2.5 h-2.5 rounded-full bg-[#38bdf8] shadow-[0_0_8px_#38bdf8]'
+      : (radioState.funcSwitch === 'CT' && !radioState.keysLoaded)
+        ? 'w-2.5 h-2.5 rounded-full bg-[#f59e0b] shadow-[0_0_8px_#f59e0b]'
+        : 'w-2.5 h-2.5 rounded-full bg-[#2e3829] border border-[#45543e]';
+
+    // KDU status badges
+    document.getElementById('kduOfflineBadge').classList.toggle('hidden', !radioState.screen.startsWith('PGM_'));
+    document.getElementById('kduLockBadge').classList.toggle('hidden', !radioState.keypadLocked);
+    document.getElementById('kduBlBadge').textContent = `BL: ${radioState.backlight}`;
+
+    // Peripheral readouts
+    const p = currentPreset();
+    document.getElementById('antennaReadout').textContent = `${p.freq >= 30 ? 'VHF WHIP' : 'OE-505'} • SWR ${radioState.swr}`;
+    document.getElementById('sklKeyCount').textContent = radioState.keysLoaded ? `${radioState.loadedKeyIds.length} TEK` : '0 KEYS';
+    document.getElementById('sklKeyCount').className = 'text-[10px] ' + (radioState.keysLoaded ? 'text-[#a3d474]' : 'text-[#fca5a5]');
+
+    // PTT Visual
+    const pttBtn = document.getElementById('pttBtn');
+    const pttDot = document.getElementById('pttDot');
+    const pttLabel = document.getElementById('pttStateLabel');
+    pttBtn.classList.toggle('ptt-active', radioState.txActive);
+    pttDot.className = radioState.txActive
+      ? 'w-2.5 h-2.5 rounded-full bg-white animate-pulse'
+      : 'w-2.5 h-2.5 rounded-full bg-[#7f8c78]';
+    pttLabel.textContent = radioState.txActive ? `TX ${p.power}W` : (isPoweredOn() ? 'RX' : 'OFF');
+
+    // RF Meter Bars
+    const rfLabel = document.getElementById('rfMeterLabel');
+    const rfVal = document.getElementById('rfMeterValue');
+    const rfBars = document.getElementById('rfMeterBars');
+    const totalBars = 12;
+    let activeCount = 0;
+    if (!isPoweredOn()) {
+      rfLabel.textContent = 'RADIO POWERED OFF';
+      rfVal.textContent = '--';
+      activeCount = 0;
+    } else if (radioState.txActive) {
+      rfLabel.textContent = 'TX FORWARD POWER';
+      rfVal.textContent = `${p.power}W • SWR ${radioState.swr}:1`;
+      activeCount = p.power >= 20 ? 12 : p.power >= 10 ? 9 : p.power >= 5 ? 6 : 3;
+    } else if (radioState.aleCalling) {
+      rfLabel.textContent = 'ALE SOUNDING BURST';
+      rfVal.textContent = '8-FSK TX';
+      activeCount = 10;
+    } else {
+      rfLabel.textContent = radioState.squelchOn ? 'RX SQUELCHED' : 'RX HF SIGNAL';
+      const sVal = radioState.squelchOn ? 1 : radioState.sMeter;
+      rfVal.textContent = radioState.squelchOn ? 'MUTED' : `-${118 - sVal * 4} dBm • S${sVal}`;
+      activeCount = sVal;
+    }
+    let barsHtml = '';
+    for (let i = 0; i < totalBars; i++) {
+      const lit = i < activeCount;
+      const color = radioState.txActive
+        ? (i >= 9 ? 'bg-red-500' : 'bg-amber-400')
+        : (i >= 9 ? 'bg-amber-400' : 'bg-[#7ccf64]');
+      barsHtml += `<span class="flex-1 rounded-[2px] ${lit ? color : 'bg-[#20261e]'}"></span>`;
+    }
+    rfBars.innerHTML = barsHtml;
+  }
+
+  function renderPresetsTable() {
+    const tbody = document.getElementById('presetsTableBody');
+    const active = currentPreset();
+    document.getElementById('activePresetSummary').textContent = `Active: P${String(active.id).padStart(2, '0')} • ${formatFreq(active.freq)} MHz`;
+
+    tbody.innerHTML = radioState.presets.map((p, idx) => {
+      const isActive = idx === radioState.activePresetIdx;
+      const bw = BANDWIDTHS[p.bwIdx].label;
+      return `
+        <tr data-tune-preset="${idx}" class="cursor-pointer transition ${isActive ? 'bg-[var(--primary)]/15 font-semibold' : 'hover:bg-[var(--background)]'}">
+          <td class="py-1.5 pr-2 ${isActive ? 'text-[var(--primary)]' : ''}">P${String(p.id).padStart(2, '0')}</td>
+          <td class="py-1.5 pr-2">${p.name}</td>
+          <td class="py-1.5 pr-2">${formatFreq(p.freq)}</td>
+          <td class="py-1.5 pr-2">${p.mode}</td>
+          <td class="py-1.5 pr-2">${p.mod}/${bw}</td>
+          <td class="py-1.5 pr-2">${p.power}W</td>
+          <td class="py-1.5">${p.keyId}</td>
+        </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('tr[data-tune-preset]').forEach(row => {
+      row.addEventListener('click', () => {
+        const idx = parseInt(row.dataset.tunePreset, 10);
+        radioState.activePresetIdx = idx;
+        if (isPoweredOn() && radioState.screen === 'OPER') {
+          AudioEngine.beep(1900, 0.025);
+        }
+        inspectControl('KEY_PRE_UP');
+        renderAll();
+      });
+    });
+  }
+
+  // =========================================================================
+  // 8. BUTTON TIPS & CONTEXTUAL HINTS INSPECTOR
+  // =========================================================================
+  function getLiveControlContext(controlId) {
+    const p = currentPreset();
+    if (!isPoweredOn() && !controlId.startsWith('SW_') && controlId !== 'ROTARY_KNOB' && !controlId.startsWith('PORT_')) {
+      return 'Radio is currently OFF. Rotate the Function Switch to PT (Plain Text) or CT (Cipher Text) to power on and use this control.';
+    }
+    if (radioState.keypadLocked && controlId.startsWith('KEY_')) {
+      return 'Keypad is currently LOCKED. Press 7 / OPT followed by CLR to unlock KDU keys.';
+    }
+    if (controlId === 'KEY_8') {
+      return radioState.screen.startsWith('PGM_')
+        ? 'You are currently OFFLINE inside Program Mode. Use ▲/▼ and ENT to edit presets, or press CLR to return to live operation.'
+        : `Ready to program. Currently tuned to P${String(p.id).padStart(2, '0')} (${formatFreq(p.freq)} MHz ${p.mod}).`;
+    }
+    if (controlId === 'SW_CT') {
+      return radioState.keysLoaded
+        ? `Ready for Type-1 encrypted comms (${radioState.loadedKeyIds.length} TEK keys loaded; preset key is ${p.keyId}).`
+        : 'WARNING: No COMSEC keys are currently loaded! Rotate to LD and click AN/PYQ-10 SKL Fill first.';
+    }
+    if (controlId === 'SKL_FILL') {
+      return radioState.funcSwitch === 'LD'
+        ? 'Function Switch is in LD — click AN/PYQ-10 SKL Fill now to transfer 5 TEK encryption keys.'
+        : 'Function Switch is not in LD. Rotate the Function Switch to LD before pushing keys from the SKL.';
+    }
+    if (controlId === 'KEY_2') {
+      return radioState.aleLinkedStation
+        ? `Currently LINKED with ${radioState.aleLinkedStation} (LQA ${radioState.aleLqa}/31). Press CLR to terminate link.`
+        : `Ready to place an ALE link call as station ${radioState.ownCallsign}.`;
+    }
+    if (controlId === 'PTT') {
+      return radioState.funcSwitch === 'CT'
+        ? `Keying PTT will transmit ENCRYPTED (${p.keyId}) at ${p.power}W on ${formatFreq(p.freq)} MHz (${p.mod}).`
+        : `Keying PTT will transmit CLEAR (Plain Text) at ${p.power}W on ${formatFreq(p.freq)} MHz (${p.mod}).`;
+    }
+    return `Active Channel: P${String(p.id).padStart(2, '0')} ${p.name} • ${formatFreq(p.freq)} MHz • ${p.mode} • ${p.mod}/${BANDWIDTHS[p.bwIdx].label} • ${p.power}W • Switch: ${radioState.funcSwitch}.`;
+  }
+
+  function inspectControl(controlId) {
+    const tip = CONTROL_TIPS[controlId];
+    if (!tip) return;
+    radioState.lastInspectedControl = controlId;
+
+    // Highlight inspected element subtly
+    document.querySelectorAll('.inspected-control').forEach(el => el.classList.remove('inspected-control'));
+    const targetEl = document.querySelector(`[data-control="${controlId}"]`);
+    if (targetEl) targetEl.classList.add('inspected-control');
+
+    document.getElementById('tipControlBadge').textContent = tip.badge;
+    document.getElementById('tipControlTitle').textContent = tip.title;
+    document.getElementById('tipControlCategory').textContent = tip.category;
+    document.getElementById('tipWhatItDoes').textContent = tip.what;
+    document.getElementById('tipLiveContext').textContent = getLiveControlContext(controlId);
+
+    const hintsList = document.getElementById('tipHintsList');
+    hintsList.innerHTML = tip.hints.map(h => `
+      <li class="flex items-start gap-2">
+        <span class="text-[var(--primary)] font-bold mt-0.5">•</span>
+        <span class="leading-relaxed">${h}</span>
+      </li>`).join('');
+
+    const relatedWrap = document.getElementById('tipRelatedWrap');
+    const relatedBtns = document.getElementById('tipRelatedBtns');
+    if (tip.relatedGuides && tip.relatedGuides.length) {
+      relatedWrap.classList.remove('hidden');
+      relatedBtns.innerHTML = tip.relatedGuides.map(gid => {
+        const g = GUIDED_PROCEDURES.find(x => x.id === gid);
+        if (!g) return '';
+        return `<button type="button" data-launch-guide="${g.id}" class="px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] text-xs font-medium transition cursor-pointer">▶ ${g.shortTitle}</button>`;
+      }).join('');
+      relatedBtns.querySelectorAll('[data-launch-guide]').forEach(btn => {
+        btn.addEventListener('click', () => startGuide(btn.dataset.launchGuide));
+      });
+    } else {
+      relatedWrap.classList.add('hidden');
+    }
+  }
+
+  // =========================================================================
+  // 9. SEARCH BAR & STEP-BY-STEP INTERACTIVE GUIDED WALKTHROUGH ENGINE
+  // =========================================================================
+  function clearGuideHighlights() {
+    document.querySelectorAll('.guide-target').forEach(el => el.classList.remove('guide-target'));
+    document.querySelectorAll('.guide-badge-float').forEach(el => el.remove());
+  }
+
+  function applyGuideHighlight() {
+    clearGuideHighlights();
+    if (!radioState.activeGuideId || radioState.guideCompleted) return;
+    const guide = GUIDED_PROCEDURES.find(g => g.id === radioState.activeGuideId);
+    if (!guide) return;
+    const step = guide.steps[radioState.activeGuideStep];
+    if (!step) return;
+
+    const el = document.querySelector(`[data-control="${step.target}"]`);
+    if (el) {
+      el.classList.add('guide-target');
+      const badge = document.createElement('span');
+      badge.className = 'guide-badge-float';
+      badge.textContent = 'STEP ' + (radioState.activeGuideStep + 1);
+      el.appendChild(badge);
+    }
+  }
+
+  function startGuide(guideId) {
+    const guide = GUIDED_PROCEDURES.find(g => g.id === guideId);
+    if (!guide) return;
+
+    // Auto-switch radio on if it's OFF and guide isn't about OFF/LD/Zeroize
+    if (radioState.funcSwitch === 'OFF' && guideId !== 'load_comsec' && guideId !== 'zeroize') {
+      setFunctionSwitch('PT');
+      radioState.booting = false;
+    }
+    // Ensure we start from OPER screen for clean guided steps
+    if (radioState.funcSwitch !== 'OFF' && radioState.funcSwitch !== 'LD' && radioState.funcSwitch !== 'Z') {
+      radioState.screen = 'OPER';
+      radioState.menuCursor = 0;
+    }
+    // Exit inspect-only mode so user can actively press through the guide
+    if (radioState.inspectOnly) {
+      setInspectOnly(false);
+    }
+
+    radioState.activeGuideId = guideId;
+    radioState.activeGuideStep = 0;
+    radioState.guideCompleted = false;
+
+    // Inspect the first step's target control immediately
+    if (guide.steps[0]) {
+      inspectControl(guide.steps[0].target);
+    }
+    closeSearchDropdown();
+    renderAll();
+  }
+
+  function exitGuide() {
+    radioState.activeGuideId = null;
+    radioState.activeGuideStep = 0;
+    radioState.guideCompleted = false;
+    clearGuideHighlights();
+    renderGuidePanel();
+  }
+
+  function advanceGuideStep() {
+    const guide = GUIDED_PROCEDURES.find(g => g.id === radioState.activeGuideId);
+    if (!guide) return;
+    if (radioState.activeGuideStep < guide.steps.length - 1) {
+      radioState.activeGuideStep++;
+      inspectControl(guide.steps[radioState.activeGuideStep].target);
+    } else {
+      radioState.guideCompleted = true;
+      AudioEngine.confirmBeep();
+    }
+    renderGuidePanel();
+    applyGuideHighlight();
+  }
+
+  function checkGuideProgress(controlId) {
+    if (!radioState.activeGuideId || radioState.guideCompleted) return;
+    const guide = GUIDED_PROCEDURES.find(g => g.id === radioState.activeGuideId);
+    if (!guide) return;
+    const step = guide.steps[radioState.activeGuideStep];
+    if (!step) return;
+
+    // Special case: frequency typing step accepts digits until 6 digits or ENT
+    if (step.acceptAnyDigit) {
+      if (/^KEY_\d$/.test(controlId)) {
+        if (radioState.screen === 'PGM_FREQ_EDIT' && radioState.freqBuffer.length >= 6) {
+          advanceGuideStep();
+        }
+        return;
+      }
+      if (controlId === 'KEY_ENT' && radioState.screen !== 'PGM_FREQ_EDIT') {
+        advanceGuideStep();
+        return;
+      }
+    }
+
+    // Special case: multi-press down steps in OPT/PGM
+    if (step.target === controlId) {
+      if (guide.id === 'tx_power' && radioState.activeGuideStep === 1 && radioState.menuCursor !== 3) {
+        return; // Wait until cursor lands on "4. TX POWER"
+      }
+      if (guide.id === 'gps_tod' && radioState.activeGuideStep === 1 && radioState.menuCursor !== 2) {
+        return; // Wait until cursor lands on "3. GPS / TIME (TOD)"
+      }
+      if (guide.id === 'nvg_light' && radioState.activeGuideStep === 1 && radioState.backlight !== 'NVG') {
+        return; // Wait until backlight reaches NVG
+      }
+      if (guide.id === 'vhf_fm' && radioState.activeGuideStep === 0 && currentPreset().freq < 30) {
+        return; // Wait until user reaches a VHF preset (30-60 MHz)
+      }
+      if (guide.id === 'ale_call' && radioState.activeGuideStep === 0 && !currentPreset().mode.includes('ALE')) {
+        return;
+      }
+      if (guide.id === 'wbhf_data' && radioState.activeGuideStep === 0 && currentPreset().mode !== 'WBHF') {
+        return;
+      }
+      if (guide.id === 'prog_freq' && radioState.activeGuideStep === 6 && radioState.screen !== 'OPER') {
+        return; // Wait until CLR exits back to OPER
+      }
+      advanceGuideStep();
+    }
+  }
+
+  function renderGuidePanel() {
+    const activeWrap = document.getElementById('activeGuideContainer');
+    const dirWrap = document.getElementById('guideDirectoryContainer');
+    const exitBtn = document.getElementById('exitGuideBtn');
+    const titleEl = document.getElementById('guidePanelTitle');
+    const subEl = document.getElementById('guidePanelSubtitle');
+
+    if (!radioState.activeGuideId) {
+      activeWrap.classList.add('hidden');
+      dirWrap.classList.remove('hidden');
+      exitBtn.classList.add('hidden');
+      titleEl.textContent = 'Guided Procedures & Walkthroughs';
+      subEl.textContent = 'Search above or select any Army HF task below—the exact buttons to press will light up on the radio.';
+
+      const grid = document.getElementById('guideDirectoryGrid');
+      grid.innerHTML = GUIDED_PROCEDURES.slice(0, 8).map(g => `
+        <button type="button" data-dir-guide="${g.id}" class="text-left p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer group">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-semibold text-[var(--foreground)] group-hover:text-[var(--primary)] leading-tight">${g.shortTitle}</span>
+            <span class="text-[10px] text-[var(--muted-foreground)] font-mono">${g.steps.length} steps</span>
+          </div>
+          <div class="text-[11px] text-[var(--muted-foreground)] mt-1 line-clamp-2 leading-snug">${g.summary}</div>
+        </button>`).join('');
+
+      grid.querySelectorAll('[data-dir-guide]').forEach(btn => {
+        btn.addEventListener('click', () => startGuide(btn.dataset.dirGuide));
+      });
+      return;
+    }
+
+    const guide = GUIDED_PROCEDURES.find(g => g.id === radioState.activeGuideId);
+    if (!guide) return;
+
+    activeWrap.classList.remove('hidden');
+    dirWrap.classList.add('hidden');
+    exitBtn.classList.remove('hidden');
+    titleEl.textContent = guide.title;
+    subEl.textContent = guide.summary;
+
+    const total = guide.steps.length;
+    const stepIdx = radioState.activeGuideStep;
+    const pct = radioState.guideCompleted ? 100 : Math.round(((stepIdx + 1) / total) * 100);
+    document.getElementById('guideProgressBar').style.width = `${pct}%`;
+    document.getElementById('guideStepCounter').textContent = radioState.guideCompleted
+      ? '✓ Procedure Complete!'
+      : `Step ${stepIdx + 1} of ${total}`;
+
+    const curBox = document.getElementById('guideCurrentStepBox');
+    const badgeEl = document.getElementById('guideCurrentActionBadge');
+    const instrEl = document.getElementById('guideCurrentInstruction');
+    const reasonEl = document.getElementById('guideCurrentReason');
+    const doStepBtn = document.getElementById('guideDoStepBtn');
+
+    if (radioState.guideCompleted) {
+      curBox.className = 'rounded-lg bg-emerald-500/10 border border-emerald-500/50 p-3 space-y-1';
+      badgeEl.className = 'inline-flex items-center gap-1 text-xs font-mono font-bold px-2 py-0.5 rounded bg-emerald-500 text-black';
+      badgeEl.textContent = '✓ COMPLETE';
+      instrEl.textContent = `Great job! You completed "${guide.shortTitle}".`;
+      reasonEl.textContent = 'Continue operating the radio freely, click another procedure, or search for a new task in the top bar.';
+      doStepBtn.classList.add('hidden');
+    } else {
+      const step = guide.steps[stepIdx];
+      curBox.className = 'rounded-lg bg-[var(--background)] border border-amber-500/50 p-3 space-y-1.5';
+      badgeEl.className = 'inline-flex items-center gap-1 text-xs font-mono font-bold px-2 py-0.5 rounded bg-amber-500 text-black';
+      badgeEl.textContent = step.actionLabel;
+      instrEl.textContent = step.instruction;
+      reasonEl.textContent = step.reason;
+      doStepBtn.classList.remove('hidden');
+    }
+
+    const list = document.getElementById('guideStepsList');
+    list.innerHTML = guide.steps.map((s, idx) => {
+      const done = radioState.guideCompleted || idx < stepIdx;
+      const current = !radioState.guideCompleted && idx === stepIdx;
+      return `
+        <li data-jump-step="${idx}" class="flex items-start gap-2 p-2 rounded-lg text-xs cursor-pointer transition ${
+          current ? 'bg-amber-500/10 border border-amber-500/40' :
+          done ? 'opacity-65 hover:opacity-100' : 'hover:bg-[var(--background)]'
+        }">
+          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5 ${
+            done ? 'bg-emerald-500 text-black' :
+            current ? 'bg-amber-500 text-black' : 'bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]'
+          }">${done ? '✓' : idx + 1}</span>
+          <div class="min-w-0">
+            <div class="font-mono text-[11px] font-bold ${current ? 'text-amber-500' : 'text-[var(--foreground)]'}">${s.actionLabel}</div>
+            <div class="text-[var(--muted-foreground)] leading-snug mt-0.5">${s.instruction}</div>
+          </div>
+        </li>`;
+    }).join('');
+
+    list.querySelectorAll('[data-jump-step]').forEach(li => {
+      li.addEventListener('click', () => {
+        radioState.activeGuideStep = parseInt(li.dataset.jumpStep, 10);
+        radioState.guideCompleted = false;
+        inspectControl(guide.steps[radioState.activeGuideStep].target);
+        renderGuidePanel();
+        applyGuideHighlight();
+      });
+    });
+
+    document.getElementById('guidePrevBtn').disabled = stepIdx === 0 && !radioState.guideCompleted;
+    document.getElementById('guideNextBtn').textContent = (stepIdx === total - 1 && !radioState.guideCompleted) ? 'Finish ✓' : (radioState.guideCompleted ? 'Done' : 'Next Step →');
+  }
+
+  // Search Engine across Guided Procedures AND Control Tips
+  function searchHelp(rawQuery) {
+    const q = (rawQuery || '').trim().toLowerCase();
+    const terms = q.split(/\s+/).filter(Boolean);
+
+    const scoredGuides = GUIDED_PROCEDURES.map(g => {
+      const hay = `${g.title} ${g.shortTitle} ${g.category} ${g.summary} ${g.keywords.join(' ')} ${g.steps.map(s => s.instruction + ' ' + s.actionLabel).join(' ')}`.toLowerCase();
+      let score = 0;
+      if (!terms.length) score = 1;
+      else {
+        terms.forEach(t => {
+          if (g.title.toLowerCase().includes(t)) score += 6;
+          if (g.keywords.some(k => k.includes(t))) score += 5;
+          if (hay.includes(t)) score += 2;
+        });
+      }
+      return { type: 'guide', item: g, score };
+    }).filter(x => x.score > 0);
+
+    const scoredControls = Object.entries(CONTROL_TIPS).map(([id, c]) => {
+      const hay = `${c.badge} ${c.title} ${c.category} ${c.what} ${c.hints.join(' ')}`.toLowerCase();
+      let score = 0;
+      if (!terms.length) score = 0;
+      else {
+        terms.forEach(t => {
+          if (c.badge.toLowerCase().includes(t)) score += 7;
+          if (c.title.toLowerCase().includes(t)) score += 5;
+          if (hay.includes(t)) score += 1.5;
+        });
+      }
+      return { type: 'control', id, item: c, score };
+    }).filter(x => x.score > 0);
+
+    return [...scoredGuides, ...scoredControls]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 10);
+  }
+
+  function renderSearchDropdown(query) {
+    const dd = document.getElementById('searchDropdown');
+    const clearBtn = document.getElementById('clearSearchBtn');
+    clearBtn.classList.toggle('hidden', !query.trim());
+
+    const results = searchHelp(query);
+    if (!results.length) {
+      dd.innerHTML = `<div class="p-3.5 text-xs text-[var(--muted-foreground)]">No exact match for "<strong>${escapeHtml(query)}</strong>". Try searching: <em>frequency, COMSEC, SKL, ALE, tune antenna, VHF FM, wideband, power, GPS, squelch, zeroize</em>.</div>`;
+      dd.classList.remove('hidden');
+      return;
+    }
+
+    dd.innerHTML = results.map(r => {
+      if (r.type === 'guide') {
+        const g = r.item;
+        return `
+          <button type="button" data-sr-guide="${g.id}" class="w-full text-left px-3.5 py-2.5 hover:bg-[var(--background)] transition flex items-start justify-between gap-3 cursor-pointer">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-500">Guided Steps</span>
+                <span class="text-xs font-semibold text-[var(--foreground)] truncate">${g.title}</span>
+              </div>
+              <p class="text-[11px] text-[var(--muted-foreground)] mt-0.5 truncate">${g.summary}</p>
+            </div>
+            <span class="text-[11px] font-mono text-[var(--primary)] shrink-0 mt-0.5">${g.steps.length} steps →</span>
+          </button>`;
+      } else {
+        const c = r.item;
+        return `
+          <button type="button" data-sr-control="${r.id}" class="w-full text-left px-3.5 py-2.5 hover:bg-[var(--background)] transition flex items-start justify-between gap-3 cursor-pointer">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)]">${c.badge}</span>
+                <span class="text-xs font-semibold text-[var(--foreground)] truncate">${c.title}</span>
+              </div>
+              <p class="text-[11px] text-[var(--muted-foreground)] mt-0.5 truncate">${c.what}</p>
+            </div>
+            <span class="text-[11px] text-[var(--muted-foreground)] shrink-0 mt-0.5">Show Tip</span>
+          </button>`;
+      }
+    }).join('');
+
+    dd.classList.remove('hidden');
+
+    dd.querySelectorAll('[data-sr-guide]').forEach(btn => {
+      btn.addEventListener('click', () => startGuide(btn.dataset.srGuide));
+    });
+    dd.querySelectorAll('[data-sr-control]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cid = btn.dataset.srControl;
+        inspectControl(cid);
+        closeSearchDropdown();
+        // Briefly flash the matching physical control on the radio
+        const el = document.querySelector(`[data-control="${cid}"]`);
+        if (el) {
+          el.classList.add('guide-target');
+          setTimeout(() => applyGuideHighlight(), 1800);
+        }
+      });
+    });
+  }
+
+  function closeSearchDropdown() {
+    document.getElementById('searchDropdown').classList.add('hidden');
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  function setInspectOnly(flag) {
+    radioState.inspectOnly = flag;
+    const opBtn = document.getElementById('modeOperateBtn');
+    const inBtn = document.getElementById('modeInspectBtn');
+    const mobBtn = document.getElementById('modeToggleMobile');
+    const pill = document.getElementById('tipModePill');
+
+    if (flag) {
+      inBtn.className = 'px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]';
+      opBtn.className = 'px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      mobBtn.textContent = 'Mode: Inspect Tips Only';
+      pill.textContent = 'Inspect Only';
+    } else {
+      opBtn.className = 'px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]';
+      inBtn.className = 'px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      mobBtn.textContent = 'Mode: Operate + Tips';
+      pill.textContent = 'Operate + Tips';
+    }
+  }
+
+  function toggleAudio() {
+    AudioEngine.enabled = !AudioEngine.enabled;
+    AudioEngine.updateNoiseFloor(radioState);
+    document.querySelectorAll('.audio-icon').forEach(el => el.textContent = AudioEngine.enabled ? '🔊' : '🔇');
+    document.querySelectorAll('.audio-label').forEach(el => el.textContent = AudioEngine.enabled ? 'Audio' : 'Muted');
+  }
+
+  function renderAll() {
+    renderLcd();
+    renderHardwareIndicators();
+    renderPresetsTable();
+    renderGuidePanel();
+    applyGuideHighlight();
+    // Refresh live context in tips inspector
+    if (radioState.lastInspectedControl) {
+      document.getElementById('tipLiveContext').textContent = getLiveControlContext(radioState.lastInspectedControl);
+    }
+  }
+
+  // =========================================================================
+  // 10. EVENT WIRING & LIVE S-METER / UTC CLOCK TICKER
+  // =========================================================================
+  function bindEvents() {
+    // Wire all clickable hardware controls (KDU keys, rotary switch, ports, LCD)
+    document.querySelectorAll('[data-control]').forEach(el => {
+      const cid = el.dataset.control;
+      if (cid === 'PTT') {
+        // Hold-to-talk + click support
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          inspectControl('PTT');
+          if (!radioState.inspectOnly) setPtt(true);
+          checkGuideProgress('PTT');
+        });
+        const release = () => { if (radioState.txActive) setPtt(false); };
+        el.addEventListener('pointerup', release);
+        el.addEventListener('pointerleave', release);
+        el.addEventListener('pointercancel', release);
+        return;
+      }
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleKeyPress(cid);
+      });
+    });
+
+    // Search Bar & Search Button
+    const searchInput = document.getElementById('guideSearchInput');
+    const searchForm = document.getElementById('searchForm');
+    searchInput.addEventListener('input', () => renderSearchDropdown(searchInput.value));
+    searchInput.addEventListener('focus', () => renderSearchDropdown(searchInput.value));
+    document.getElementById('clearSearchBtn').addEventListener('click', () => {
+      searchInput.value = '';
+      renderSearchDropdown('');
+      searchInput.focus();
+    });
+
+    searchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const results = searchHelp(searchInput.value);
+      if (results.length > 0) {
+        if (results[0].type === 'guide') {
+          startGuide(results[0].item.id);
+        } else {
+          inspectControl(results[0].id);
+          closeSearchDropdown();
+          const el = document.querySelector(`[data-control="${results[0].id}"]`);
+          if (el) {
+            el.classList.add('guide-target');
+            setTimeout(() => applyGuideHighlight(), 1800);
+          }
+        }
+      } else {
+        renderSearchDropdown(searchInput.value);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#searchForm') && !e.target.closest('#searchDropdown')) {
+        closeSearchDropdown();
+      }
+    });
+
+    // Quick guide chips
+    document.querySelectorAll('[data-quick-guide]').forEach(btn => {
+      btn.addEventListener('click', () => startGuide(btn.dataset.quickGuide));
+    });
+
+    // Guided Trainer Controls
+    document.getElementById('exitGuideBtn').addEventListener('click', exitGuide);
+    document.getElementById('guidePrevBtn').addEventListener('click', () => {
+      const guide = GUIDED_PROCEDURES.find(g => g.id === radioState.activeGuideId);
+      if (!guide) return;
+      if (radioState.guideCompleted) {
+        radioState.guideCompleted = false;
+      } else if (radioState.activeGuideStep > 0) {
+        radioState.activeGuideStep--;
+      }
+      inspectControl(guide.steps[radioState.activeGuideStep].target);
+      renderGuidePanel();
+      applyGuideHighlight();
+    });
+    document.getElementById('guideNextBtn').addEventListener('click', () => {
+      if (radioState.guideCompleted) {
+        exitGuide();
+      } else {
+        advanceGuideStep();
+      }
+    });
+    document.getElementById('guideRestartBtn').addEventListener('click', () => {
+      if (radioState.activeGuideId) startGuide(radioState.activeGuideId);
+    });
+    document.getElementById('guideDoStepBtn').addEventListener('click', () => {
+      const guide = GUIDED_PROCEDURES.find(g => g.id === radioState.activeGuideId);
+      if (!guide || radioState.guideCompleted) return;
+      const step = guide.steps[radioState.activeGuideStep];
+      if (step.acceptAnyDigit) {
+        // Auto-type sample frequency 06.8500 MHz
+        ['KEY_0', 'KEY_6', 'KEY_8', 'KEY_5', 'KEY_0', 'KEY_0'].forEach((k, i) => {
+          setTimeout(() => handleKeyPress(k), i * 110);
+        });
+      } else if (step.target === 'SW_Z') {
+        setFunctionSwitch('Z', true);
+        checkGuideProgress('SW_Z');
+      } else {
+        handleKeyPress(step.target);
+      }
+    });
+
+    // Operate vs Inspect Mode Toggles
+    document.getElementById('modeOperateBtn').addEventListener('click', () => setInspectOnly(false));
+    document.getElementById('modeInspectBtn').addEventListener('click', () => setInspectOnly(true));
+    document.getElementById('modeToggleMobile').addEventListener('click', () => setInspectOnly(!radioState.inspectOnly));
+
+    // Audio Toggles
+    document.getElementById('audioToggleDesktop').addEventListener('click', toggleAudio);
+    document.getElementById('audioToggleMobile').addEventListener('click', toggleAudio);
+
+    // Zeroize Safety Modal
+    document.getElementById('cancelZeroizeBtn').addEventListener('click', () => {
+      document.getElementById('zeroizeModal').classList.add('hidden');
+    });
+    document.getElementById('confirmZeroizeBtn').addEventListener('click', () => {
+      document.getElementById('zeroizeModal').classList.add('hidden');
+      setFunctionSwitch('Z', true);
+      checkGuideProgress('SW_Z');
+    });
+
+    // Keyboard shortcuts when search bar isn't focused
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+        if (e.key === 'Escape') {
+          closeSearchDropdown();
+          document.activeElement.blur();
+        }
+        return;
+      }
+      if (/^[0-9]$/.test(e.key)) handleKeyPress(`KEY_${e.key}`);
+      else if (e.key === 'Enter') { e.preventDefault(); handleKeyPress('KEY_ENT'); }
+      else if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); handleKeyPress('KEY_CLR'); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); handleKeyPress('KEY_UP'); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); handleKeyPress('KEY_DOWN'); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); handleKeyPress('KEY_LEFT'); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); handleKeyPress('KEY_RIGHT'); }
+    });
+
+    // Subtle realistic HF signal fluctuation + live GPS clock refresh
+    setInterval(() => {
+      if (isPoweredOn() && !radioState.txActive) {
+        radioState.sMeter = Math.max(2, Math.min(7, radioState.sMeter + (Math.random() > 0.5 ? 1 : -1)));
+        if (radioState.screen === 'OPER' || radioState.screen === 'OPT_GPS') {
+          renderLcd();
+          renderHardwareIndicators();
+        }
+      }
+    }, 1100);
+  }
+
+  // Boot up simulator cleanly
+  bindEvents();
+  inspectControl('KEY_8');
+  renderAll();
+})();
+</script>
+</body>
+</html>

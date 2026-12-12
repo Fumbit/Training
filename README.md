@@ -1,6 +1,7 @@
 # Army Tactical Radio Training Simulator
 
-**Author:** SGT Brandon Palmer
+**Author:** SGT Brandon Palmer  
+**Live Simulator Webpage:** https://fumbit.github.io/Training/
 
 ## Purpose
 
@@ -12,7 +13,7 @@ This project is actively maintained and **will continue to be updated** with add
 
 ## Included Simulator: AN/PRC-160(V)1 (L3Harris Falcon III® Wideband HF/VHF Manpack)
 
-Open [`index.html`](./index.html) directly in any modern web browser (desktop or mobile) to launch the interactive **AN/PRC-160(V)1 (RT-2060(C)/U)** simulator.
+Launch the live simulator directly in your browser at **[https://fumbit.github.io/Training/](https://fumbit.github.io/Training/)** (or open [`index.html`](./index.html) locally on any desktop, tablet, or mobile browser).
 
 ### Key Training Features
 
@@ -47,8 +48,8 @@ Open [`index.html`](./index.html) directly in any modern web browser (desktop or
 
 ## How to Run
 
-1. **Direct Local Use:** Clone or download this repository and open `index.html` in Chrome, Edge, Firefox, or Safari.
-2. **GitHub Pages (Optional):** Enable **Settings → Pages → Deploy from a branch (`main` / root)** to run the simulator directly in any browser on a laptop, tablet, or phone.
+1. **Online (Recommended):** Open **[https://fumbit.github.io/Training/](https://fumbit.github.io/Training/)** directly in any browser on a laptop, tablet, or phone — no installation required.
+2. **Offline / Local Use:** Clone or download this repository and open `index.html` in Chrome, Edge, Firefox, or Safari.
 
 ---
 

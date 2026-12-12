@@ -11,38 +11,36 @@ This project is actively maintained and **will continue to be updated** with add
 
 ---
 
-## Included Simulator: AN/PRC-160(V)1 (L3Harris Falcon III® Wideband HF/VHF Manpack)
+## Included Simulator: L3Harris Falcon III® AN/PRC-160(V) Wideband HF/VHF Manpack
 
 Launch the live simulator directly in your browser at **[https://fumbit.github.io/Training/](https://fumbit.github.io/Training/)** (or open [`index.html`](./index.html) locally on any desktop, tablet, or mobile browser).
 
 ### Key Training Features
 
-- **Realistic Front Panel & KDU (Keypad Display Unit)**
-  - 5-position rotary **Function Switch** (`OFF`, `PT`, `CT`, `LD`, and pull-to-turn `Z` Zeroize).
-  - Sunlit-readable monochrome dot-matrix LCD with 4 selectable backlight modes (`NVG`, `MED`, `HIGH`, `OFF`).
-  - Full tactile 20-key Falcon III KDU layout (`1/LT` through `ENT`, `PRE +/-`, `VOL +/-`, and 4-way navigation cluster).
-  - Clickable front-panel hardware ports (`RF ANT` BNC, `J2 GPS`, `J1 AUDIO` U-229, `J3 DATA/USB`, and `HUB` 3.6V Hold-Up Battery).
-  - Simulated **H-250/U Handset PTT** trigger, **AN/PYQ-10 SKL** key fill peripheral, and Web Audio synthesis (tactile key beeps, HF atmospheric noise floor, antenna coupler relays, and ALE FSK handshake tones).
+- **Hardware-Accurate L3Harris AN/PRC-160(V) Front Panel**
+  - Olive-drab CARC manpack faceplate with left/right black U-shaped protective guard handles and chassis grounding lug (`⏚`).
+  - **Left Connector Deck:** `J7 HF/VHF ANT` (50Ω BNC with threaded collar), `J2 GPS`, and 19-pin `J3 DATA` (blue circular insert).
+  - **Center Display & Exact 16-Key Keypad:** Olive-green backlit dot-matrix LCD (`R BAT`, `FIX SQ PT/CT/CC`, `S 3 6 9 +`, and live selectable `DATA / VOICE / KEY / CHAN` soft-keys) with left `VOL +/-` & `CLR`, center 3×4 matrix (`1 CALL`, `2 LT`, `3 MODE`, `4 SQL`, `5 ZERO`, `6 ▲`, `7 OPT`, `8 PGM`, `9 ▼`, `0 ↻`, `◀`, `▶`), and right `PRE +/-` & `ENT`.
+  - **Right Function Switch & Connectors:** Authentic 6-position rotary selector (`OFF`, boxed `[CT]` Type-1, `PT` Plain Text, `CC` Citadel®/AES Coalition Cover, `LD` Load, boxed `[Z]` pull-to-turn Zeroize), `J4 KDU`, `J5 USB`, and 6-pin `J1 AUDIO` / COMSEC fill connector.
+  - External field bench strip with **H-250/U Handset PTT**, **AN/PYQ-10 SKL Fill** peripheral, RF/SWR bar, and Web Audio synthesis (key beeps, HF static, coupler relays, and ALE handshake tones).
 
-- **Menu-Driven Radio Programming (`8 / PGM` & `7 / OPT`)**
-  - Program Net Presets covering **1.5000 – 59.9999 MHz** (HF 1/5/20W PEP & VHF 1/5/10W FM).
-  - Configure modulation (`USB`, `LSB`, `AME`, `CW`, `FM`), wideband HF channel bandwidth (`3K` – `24K`, up to 120 kbps), waveform modes (`FIX`, `2G-ALE`, `3G-ALE`, `4G-ALE`, `HOP`, `WBHF`), and COMSEC key assignments.
-  - Run live **Antenna Coupler Auto-Tune**, **Built-In Self-Test (BIT)**, **SAASM GPS & Time-of-Day (TOD)** checks, keypad lock/unlock, and **BB-2590 / HUB** battery diagnostics.
-  - Live **Programmed Net Presets** memory table that updates in real time as you program channels on the KDU.
+- **Menu-Driven & Soft-Key Radio Programming**
+  - Edit `DATA`, `VOICE` (`ME24`/`CLR`/`ME06`/`LSB`/`AME`/`CW`/`FM`), `KEY`, and `CHAN` directly on the operational LCD with `◀`/`▶` + `ENT`, or cycle operational views (`Soft-Key` / `Large Frequency` / `SAASM GPS MGRS`) with `0 / ↻`.
+  - Enter **`8 / PGM`** (offline) to program up to 99 Net Presets + `MANUAL` scratchpad channel `000` (`1.5000–59.9999 MHz`, HF 1/5/20W PEP & VHF 1/5/10W FM, Wideband HF up to 24 kHz / 120 kbps, 2G/3G/4G ALE, ECCM HOP, COMSEC keys).
+  - Open **`7 / OPT`** (online) for Antenna Coupler Tune, Built-In Self-Test (BIT), SAASM GPS & Time-of-Day (TOD) sync, TX Power, Keypad Lock, and BB-2590 / HUB diagnostics.
 
 - **Click-Any-Control Tips & Field Hints**
-  - Click any key, rotary switch detent, connector, or the LCD display to view what it does, live context-aware status, and practical soldier field tips.
-  - Toggle between **Operate + Tips** (click buttons to operate the radio while reading hints) and **Inspect Tips Only** (explore the entire radio safely without changing settings).
+  - Clicking any key, rotary detent, hardware connector, or LCD updates the **Tips & Hints Inspector** with what it does, live radio context, and practical soldier field advice (with **Operate + Tips** vs. **Inspect Tips Only** modes).
 
 - **Search Bar & Step-by-Step Guided Walkthroughs**
-  - Type any task into the top search bar and click **Search Guide** (e.g., *program frequency*, *load COMSEC*, *4G ALE call*, *tune antenna*, *VHF FM*, *wideband*, *change power*, *BIT test*, *GPS sync*, *zeroize*).
-  - Highlights the exact button or switch position to press directly on the radio with a pulsing amber beacon and auto-advances step-by-step as you execute each press.
+  - Type any task into the top search bar and click **Search Guide** (e.g., *program frequency*, *load COMSEC*, *Citadel CC*, *ALE call*, *tune antenna*, *soft-keys*, *VHF FM*, *wideband*, *GPS sync*, *zeroize*).
+  - Highlights the exact physical button or switch detent in pulsing amber and auto-advances step-by-step as you press each control.
 
 ---
 
 ## Refresher Documentation
 
-- **[AN/PRC-160(V)1 Quick Reference & Refresher Guide](./docs/AN-PRC-160-Quick-Reference.md)** — Printable / quick-read summary of KDU controls, rotary switch positions, common programming steps, and field reminders.
+- **[AN/PRC-160(V) Quick Reference & Refresher Guide](./docs/AN-PRC-160-Quick-Reference.md)** — Quick-read summary of exact AN/PRC-160(V) controls, 6-position Function Switch detents, front-panel connectors, and core programming procedures.
 
 ---
 
@@ -55,7 +53,7 @@ Launch the live simulator directly in your browser at **[https://fumbit.github.i
 
 ## Planned Updates
 
-- Additional tactical radio simulators and cross-banding exercises
+- Additional U.S. Army tactical radio simulators and cross-banding exercises
 - Expanded ECCM / Frequency Hopping TOD & NVIS antenna propagation training modules
 - More step-by-step troubleshooting and PMCS refresher drills
 
